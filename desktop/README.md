@@ -21,19 +21,19 @@ egc-server.exe  (service "EmpalGentongServer")
 
 ## Isi folder
 
-| Folder | Isi |
-| --- | --- |
-| `server/` | Kode `egc-server` |
-| `sql/` | Skema database lokal. `000_platform.sql` = pengganti Supabase (role, `auth.uid()`, login). `001_schema.sql` = salinan skema Lovable Cloud. |
-| `web/` | Konfigurasi build desktop: klien Supabase diarahkan ke server lokal |
-| `installer/` | Script Inno Setup |
-| `scripts/` | `build-windows.ps1` (membangun installer), `smoke-test-windows.ps1` |
+| Folder       | Isi                                                                                                                                        |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `server/`    | Kode `egc-server`                                                                                                                          |
+| `sql/`       | Skema database lokal. `000_platform.sql` = pengganti Supabase (role, `auth.uid()`, login). `001_schema.sql` = salinan skema Lovable Cloud. |
+| `web/`       | Konfigurasi build desktop: klien Supabase diarahkan ke server lokal                                                                        |
+| `installer/` | Script Inno Setup                                                                                                                          |
+| `scripts/`   | `build-windows.ps1` (membangun installer), `smoke-test-windows.ps1`                                                                        |
 
 ## Membangun installer
 
 Otomatis lewat GitHub Actions **"Installer server cabang (Windows)"**:
 jalankan manual (Run workflow) atau push tag `cabang-v0.1.0`. File installer ada
-di bagian *Artifacts* hasil run.
+di bagian _Artifacts_ hasil run.
 
 Manual di PC Windows (butuh Node 22, Bun, Inno Setup 6):
 
