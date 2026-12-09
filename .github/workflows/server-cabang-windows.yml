@@ -1,0 +1,59 @@
+name: Installer server cabang (Windows)
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Versi installer"
+        required: false
+        default: "0.1.0"
+  push:
+    tags: ["cabang-v*"]
+  pull_request:
+    paths:
+      - "desktop/**"
+      - ".github/workflows/server-cabang-windows.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: oven-sh/setup-bun@v2
+
+      - name: Pasang Inno Setup
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+
+      - name: Tentukan versi
+        id: ver
+        shell: pwsh
+        run: |
+          $v = "${{ github.event.inputs.version }}"
+          if ("${{ github.ref_type }}" -eq "tag") { $v = "${{ github.ref_name }}".Replace("cabang-v", "") }
+          if (-not $v) { $v = "0.1.0-dev" }
+          "version=$v" >> $env:GITHUB_OUTPUT
+
+      - name: Bangun installer
+        shell: pwsh
+        run: pwsh desktop/scripts/build-windows.ps1 -Version "${{ steps.ver.outputs.version }}"
+
+      - name: Uji cepat di runner (setup, login, backup)
+        shell: pwsh
+        run: pwsh desktop/scripts/smoke-test-windows.ps1
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EmpalGentong-ServerCabang-Setup-${{ steps.ver.outputs.version }}
+          path: desktop/build/*.exe
+          retention-days: 30

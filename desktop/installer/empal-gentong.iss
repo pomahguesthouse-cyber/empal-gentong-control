@@ -1,0 +1,228 @@
+; Installer server cabang Empal Gentong (Windows 10/11 64-bit).
+; Dibangun oleh desktop/scripts/build-windows.ps1:
+;   ISCC /DAppVersion=0.1.0 /DStageDir=desktop\build\stage desktop\installer\empal-gentong.iss
+
+#ifndef AppVersion
+  #define AppVersion "0.1.0"
+#endif
+#ifndef StageDir
+  #define StageDir "..\build\stage"
+#endif
+
+#define AppName "Empal Gentong Server Cabang"
+#define DataDir "{commonappdata}\EmpalGentong"
+
+[Setup]
+AppId={{6E3B2C1A-4F7D-4E8B-9C2A-3D5F0E6A7B21}
+AppName={#AppName}
+AppVersion={#AppVersion}
+AppPublisher=Empal Gentong
+DefaultDirName={autopf}\EmpalGentong
+DefaultGroupName=Empal Gentong
+DisableProgramGroupPage=yes
+PrivilegesRequired=admin
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
+MinVersion=10.0
+OutputBaseFilename=EmpalGentong-ServerCabang-Setup-{#AppVersion}
+Compression=lzma2/max
+SolidCompression=yes
+WizardStyle=modern
+UninstallDisplayName={#AppName}
+CloseApplications=no
+SetupLogging=yes
+
+[Languages]
+; Indonesian.isl tidak ikut paket resmi Inno Setup; teks halaman buatan sendiri sudah berbahasa Indonesia.
+Name: "en"; MessagesFile: "compiler:Default.isl"
+
+[Tasks]
+Name: "lan"; Description: "Izinkan PC/tablet lain di jaringan WiFi cabang membuka aplikasi (buka port di firewall)"
+Name: "desktopicon"; Description: "Buat ikon di desktop"
+
+[Files]
+Source: "{#StageDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+
+[INI]
+Filename: "{app}\Buka Empal Gentong.url"; Section: "InternetShortcut"; Key: "URL"; String: "http://localhost:{code:GetPort}/"
+
+[Icons]
+Name: "{group}\Buka Empal Gentong"; Filename: "{app}\Buka Empal Gentong.url"
+Name: "{group}\Folder backup"; Filename: "{#DataDir}\backups"
+Name: "{autodesktop}\Empal Gentong"; Filename: "{app}\Buka Empal Gentong.url"; Tasks: desktopicon
+
+[Run]
+Filename: "{app}\Buka Empal Gentong.url"; Description: "Buka aplikasi sekarang"; Flags: postinstall shellexec nowait skipifsilent
+
+[UninstallRun]
+Filename: "{app}\egc-server.exe"; Parameters: "uninstall-services"; Flags: runhidden waituntilterminated; RunOnceId: "UninstallServices"
+
+[UninstallDelete]
+Type: files; Name: "{app}\Buka Empal Gentong.url"
+Type: files; Name: "{app}\winsw\EmpalGentongServer.xml"
+
+[Code]
+var
+  CabangPage: TInputQueryWizardPage;
+  OwnerPage: TInputQueryWizardPage;
+  PortPage: TInputQueryWizardPage;
+
+function DataDirPath(): String;
+begin
+  Result := ExpandConstant('{#DataDir}');
+end;
+
+function SudahTerpasang(): Boolean;
+begin
+  Result := FileExists(DataDirPath() + '\config.json');
+end;
+
+function GetPort(Param: String): String;
+var
+  S: String;
+  P: Integer;
+begin
+  Result := '8080';
+  if SudahTerpasang() then begin
+    { Ambil port dari config.json yang sudah ada (cukup cari "port": angka). }
+    if LoadStringFromFile(DataDirPath() + '\config.json', S) then begin
+      P := Pos('"port": ', S);
+      if P > 0 then begin
+        S := Copy(S, P + 8, 6);
+        P := Pos(',', S);
+        if P > 0 then S := Copy(S, 1, P - 1);
+        Result := Trim(S);
+      end;
+    end;
+  end else if PortPage <> nil then
+    Result := Trim(PortPage.Values[0]);
+end;
+
+procedure InitializeWizard();
+begin
+  CabangPage := CreateInputQueryPage(wpSelectTasks,
+    'Data cabang', 'Cabang yang memakai server ini',
+    'Isi kode dan nama cabang. Kode dipakai di nomor struk dan nama file backup.');
+  CabangPage.Add('Kode cabang (contoh: PLR1):', False);
+  CabangPage.Add('Nama cabang (contoh: Cabang Plered):', False);
+
+  OwnerPage := CreateInputQueryPage(CabangPage.ID,
+    'Akun pemilik', 'Akun login pertama dengan peran owner',
+    'Akun ini dipakai untuk masuk ke aplikasi dan menambah pengguna lain.');
+  OwnerPage.Add('Nama lengkap:', False);
+  OwnerPage.Add('Username:', False);
+  OwnerPage.Add('Password (minimal 6 karakter):', True);
+  OwnerPage.Add('Ulangi password:', True);
+  OwnerPage.Values[1] := 'owner';
+
+  PortPage := CreateInputQueryPage(OwnerPage.ID,
+    'Port aplikasi', 'Alamat untuk membuka aplikasi',
+    'Aplikasi dibuka di http://localhost:PORT. Biarkan 8080 kecuali port itu sudah dipakai program lain.');
+  PortPage.Add('Port:', False);
+  PortPage.Values[0] := '8080';
+end;
+
+function ShouldSkipPage(PageID: Integer): Boolean;
+begin
+  Result := SudahTerpasang() and
+    ((PageID = CabangPage.ID) or (PageID = OwnerPage.ID) or (PageID = PortPage.ID));
+end;
+
+function AdaKarakterTerlarang(S: String): Boolean;
+begin
+  Result := (Pos('"', S) > 0) or (Pos('%', S) > 0) or (Pos('^', S) > 0) or
+            (Pos('&', S) > 0) or (Pos('|', S) > 0) or (Pos('<', S) > 0) or (Pos('>', S) > 0);
+end;
+
+function NextButtonClick(CurPageID: Integer): Boolean;
+var
+  P: Integer;
+begin
+  Result := True;
+  if CurPageID = CabangPage.ID then begin
+    if (Length(Trim(CabangPage.Values[0])) < 2) or (Trim(CabangPage.Values[1]) = '') then begin
+      MsgBox('Kode cabang (minimal 2 karakter) dan nama cabang wajib diisi.', mbError, MB_OK);
+      Result := False;
+    end else if AdaKarakterTerlarang(CabangPage.Values[0] + CabangPage.Values[1]) then begin
+      MsgBox('Kode dan nama cabang tidak boleh memuat tanda " % ^ & | < >', mbError, MB_OK);
+      Result := False;
+    end;
+  end else if CurPageID = OwnerPage.ID then begin
+    if (Trim(OwnerPage.Values[0]) = '') or (Trim(OwnerPage.Values[1]) = '') then begin
+      MsgBox('Nama dan username wajib diisi.', mbError, MB_OK);
+      Result := False;
+    end else if AdaKarakterTerlarang(OwnerPage.Values[0] + OwnerPage.Values[1]) or (Pos(' ', Trim(OwnerPage.Values[1])) > 0) then begin
+      MsgBox('Nama/username tidak boleh memuat tanda " % ^ & | < >, dan username tanpa spasi.', mbError, MB_OK);
+      Result := False;
+    end else if Length(OwnerPage.Values[2]) < 6 then begin
+      MsgBox('Password minimal 6 karakter.', mbError, MB_OK);
+      Result := False;
+    end else if OwnerPage.Values[2] <> OwnerPage.Values[3] then begin
+      MsgBox('Ulangi password tidak sama.', mbError, MB_OK);
+      Result := False;
+    end;
+  end else if CurPageID = PortPage.ID then begin
+    P := StrToIntDef(Trim(PortPage.Values[0]), 0);
+    if (P < 1024) or (P > 65000) then begin
+      MsgBox('Port harus angka antara 1024 dan 65000.', mbError, MB_OK);
+      Result := False;
+    end;
+  end;
+end;
+
+{ Menjalankan egc-server.exe dengan keluaran dicatat ke file log. }
+function JalankanServer(Args: String; Judul: String): Boolean;
+var
+  Kode: Integer;
+  LogFile: String;
+begin
+  ForceDirectories(DataDirPath() + '\logs');
+  LogFile := DataDirPath() + '\logs\installer.log';
+  WizardForm.StatusLabel.Caption := Judul;
+  Result := Exec(ExpandConstant('{cmd}'),
+    '/c ""' + ExpandConstant('{app}\egc-server.exe') + '" ' + Args + ' >> "' + LogFile + '" 2>&1"',
+    '', SW_HIDE, ewWaitUntilTerminated, Kode) and (Kode = 0);
+  if not Result then
+    MsgBox(Judul + ' gagal (kode ' + IntToStr(Kode) + ').' + #13#10 +
+      'Lihat catatan di ' + LogFile, mbError, MB_OK);
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  Kode: Integer;
+begin
+  Result := '';
+  { Pembaruan: hentikan service lama supaya file bisa ditimpa. }
+  if SudahTerpasang() and FileExists(ExpandConstant('{app}\egc-server.exe')) then
+    Exec(ExpandConstant('{app}\egc-server.exe'), 'stop-services', '', SW_HIDE, ewWaitUntilTerminated, Kode);
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  PwFile, LanFlag: String;
+begin
+  if CurStep <> ssPostInstall then Exit;
+  if WizardIsTaskSelected('lan') then LanFlag := ' --lan' else LanFlag := '';
+
+  if not SudahTerpasang() then begin
+    { Password ditulis ke file sementara (dihapus setelah dibaca) agar tidak tampil di daftar proses. }
+    PwFile := ExpandConstant('{tmp}\owner-pw.txt');
+    SaveStringToFile(PwFile, OwnerPage.Values[2], False);
+    if not JalankanServer('setup --branch-code "' + Trim(CabangPage.Values[0]) + '"' +
+        ' --branch-name "' + Trim(CabangPage.Values[1]) + '"' +
+        ' --owner-name "' + Trim(OwnerPage.Values[0]) + '"' +
+        ' --owner-user "' + Trim(OwnerPage.Values[1]) + '"' +
+        ' --owner-password-file "' + PwFile + '"' +
+        ' --port ' + Trim(PortPage.Values[0]),
+        'Menyiapkan database') then begin
+      DeleteFile(PwFile);
+      Exit;
+    end;
+    DeleteFile(PwFile);
+  end else begin
+    { migrate ikut menyalakan service database bila belum jalan. }
+    if not JalankanServer('migrate', 'Memperbarui skema database') then Exit;
+  end;
+
+  JalankanServer('install-services' + LanFlag, 'Memasang service Windows');
+end;

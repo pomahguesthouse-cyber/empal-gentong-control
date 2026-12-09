@@ -1,0 +1,91 @@
+# Membangun installer Windows server cabang Empal Gentong.
+# Dijalankan di Windows (GitHub Actions windows-latest atau PC developer)
+# dari folder root repo:  pwsh desktop/scripts/build-windows.ps1
+#
+# Butuh: Node.js 22, Bun, Inno Setup 6 (ISCC.exe), koneksi internet.
+param(
+  [string]$Version = "0.1.0",
+  [string]$PostgrestVersion = "12.2.12",
+  [string]$WinswVersion = "2.12.0",
+  # Kosongkan untuk otomatis mencari rilis PostgreSQL 16 terbaru di EDB.
+  [string]$PgVersion = ""
+)
+$ErrorActionPreference = "Stop"
+$ProgressPreference = "SilentlyContinue"
+
+$root = Resolve-Path (Join-Path $PSScriptRoot "../..")
+$build = Join-Path $root "desktop/build"
+$stage = Join-Path $build "stage"
+$cache = Join-Path $build "cache"
+New-Item -ItemType Directory -Force -Path $cache | Out-Null
+if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
+New-Item -ItemType Directory -Force -Path $stage | Out-Null
+
+function Get-File($url, $out) {
+  if (-not (Test-Path $out)) {
+    Write-Host "Mengunduh $url"
+    Invoke-WebRequest -Uri $url -OutFile $out
+  }
+}
+
+Push-Location $root
+try {
+  Write-Host "== 1. Tampilan web (SPA) =="
+  if (-not (Test-Path "node_modules")) { npm install --no-package-lock --no-audit --no-fund }
+  $env:EGC_DESKTOP = "1"
+  npx vite build
+  if ($LASTEXITCODE -ne 0) { throw "vite build gagal" }
+  Remove-Item Env:EGC_DESKTOP
+  Copy-Item -Recurse "dist-desktop/client" (Join-Path $stage "web")
+
+  Write-Host "== 2. egc-server.exe =="
+  bun build desktop/server/src/main.ts --compile --target=bun-windows-x64 --outfile (Join-Path $stage "egc-server.exe")
+  if ($LASTEXITCODE -ne 0) { throw "bun build gagal" }
+  Copy-Item -Recurse "desktop/sql" (Join-Path $stage "sql")
+
+  Write-Host "== 3. PostgreSQL 16 =="
+  $candidates = if ($PgVersion) { @($PgVersion) } else { (30..9 | ForEach-Object { "16.$_" }) }
+  $pgZip = $null
+  foreach ($v in $candidates) {
+    $url = "https://get.enterprisedb.com/postgresql/postgresql-$v-1-windows-x64-binaries.zip"
+    $out = Join-Path $cache "postgresql-$v.zip"
+    if (Test-Path $out) { $pgZip = $out; break }
+    try {
+      Invoke-WebRequest -Uri $url -Method Head | Out-Null
+      Get-File $url $out
+      $pgZip = $out
+      Write-Host "PostgreSQL $v"
+      break
+    } catch { }
+  }
+  if (-not $pgZip) { throw "Tidak menemukan unduhan PostgreSQL 16 di EDB" }
+  $pgTmp = Join-Path $build "pg-extract"
+  if (Test-Path $pgTmp) { Remove-Item -Recurse -Force $pgTmp }
+  Expand-Archive $pgZip $pgTmp
+  $pgsql = Join-Path $stage "pgsql"
+  New-Item -ItemType Directory -Force -Path $pgsql | Out-Null
+  foreach ($d in "bin", "lib", "share") { Copy-Item -Recurse (Join-Path $pgTmp "pgsql/$d") (Join-Path $pgsql $d) }
+  # Buang yang tidak dibutuhkan server supaya installer kecil.
+  Get-ChildItem (Join-Path $pgsql "bin") -Filter "*.pdb" | Remove-Item -Force
+  Get-ChildItem (Join-Path $pgsql "lib") -Filter "*.lib" | Remove-Item -Force -ErrorAction SilentlyContinue
+
+  Write-Host "== 4. PostgREST $PostgrestVersion =="
+  $prZip = Join-Path $cache "postgrest-$PostgrestVersion.zip"
+  Get-File "https://github.com/PostgREST/postgrest/releases/download/v$PostgrestVersion/postgrest-v$PostgrestVersion-windows-x86-64.zip" $prZip
+  Expand-Archive $prZip (Join-Path $stage "postgrest")
+
+  Write-Host "== 5. WinSW $WinswVersion =="
+  $winsw = Join-Path $cache "WinSW-$WinswVersion-x64.exe"
+  Get-File "https://github.com/winsw/winsw/releases/download/v$WinswVersion/WinSW-x64.exe" $winsw
+  New-Item -ItemType Directory -Force -Path (Join-Path $stage "winsw") | Out-Null
+  Copy-Item $winsw (Join-Path $stage "winsw/EmpalGentongServer.exe")
+
+  Write-Host "== 6. Installer (Inno Setup) =="
+  $iscc = (Get-Command iscc -ErrorAction SilentlyContinue).Source
+  if (-not $iscc) { $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" }
+  & $iscc "/DAppVersion=$Version" "/DStageDir=$stage" "/O$build" "desktop/installer/empal-gentong.iss"
+  if ($LASTEXITCODE -ne 0) { throw "ISCC gagal" }
+  Get-ChildItem $build -Filter "*.exe" | ForEach-Object { Write-Host "Installer: $($_.FullName)" }
+} finally {
+  Pop-Location
+}

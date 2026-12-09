@@ -30,3 +30,8 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Versi Windows (server cabang)
+dist-desktop
+desktop/build
+desktop/server/dist
