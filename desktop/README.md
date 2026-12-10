@@ -55,6 +55,38 @@ dan total. Diperbarui otomatis tiap 5 detik dengan bunyi saat ada pesanan baru
 atau tambahan. Hanya baca; bisa dibuka owner, manager, kasir, dapur, waiter.
 Kodenya di `pesanan/` (HTML + JS biasa), memakai sesi login aplikasi cabang.
 
+## Kasir (pembayaran)
+
+Menu **Kasir** di sidebar aplikasi cabang (atau `http://<ip-pc>:8080/kasir`), untuk
+akun berperan `kasir` (manager/owner juga boleh):
+
+1. **Buka shift** dengan modal awal (uang di laci). Pembayaran hanya bisa diterima
+   saat akun punya shift terbuka.
+2. Pilih **tagihan terbuka** (per meja/bungkus, diperbarui tiap 5 detik). Item
+   `TAMBAHAN` ditandai; bila waiter menambah pesanan saat tagihan sedang dibuka,
+   kasir diberi tahu dan total dihitung ulang.
+3. **Diskon** nominal atau persen dengan alasan wajib (tercatat di audit log).
+   Service dan PB1 dihitung dari tarif di Data Cabang.
+4. **Bayar**: Tunai (tombol uang pas/pecahan + kembalian), QRIS, Debit, Kartu
+   kredit, GoFood, GrabFood, ShopeeFood, dengan no. referensi. **Pisah pembayaran**
+   untuk lebih dari satu metode.
+5. **Struk** 58/80 mm (pengaturan ⚙), header/alamat/footer dari Data Cabang;
+   cetak ulang dari tab "Lunas shift ini".
+6. **Batalkan pesanan** (void) dengan alasan, khusus manager/owner.
+7. **Tutup shift**: hitung uang di laci, sistem menghitung kas seharusnya (modal +
+   semua pembayaran tunai) dan selisihnya, lalu cetak laporan shift. Hasilnya
+   muncul di Laporan keuangan > Arus kas per shift.
+
+Semua perubahan data lewat fungsi database di `sql/004_kasir.sql`
+(`kasir_bayar`, `kasir_batal`, `kasir_buka_shift`, `kasir_tutup_shift`,
+`kasir_shift_aktif`); total selalu dihitung ulang di database.
+
+Membuat akun kasir:
+
+```bat
+egc-server akun --username kasir1 --password rahasia123 --nama "Kasir Satu" --peran kasir
+```
+
 ## Aplikasi jendela (Tauri)
 
 Shortcut "Empal Gentong" di Start menu dan desktop membuka `app\EmpalGentong.exe`:
@@ -82,6 +114,7 @@ perlu Rust atau Visual Studio. Jalankan ulang skrip itu bila `app/` diubah.
 | `server/`    | Kode `egc-server`                                                                                                                          |
 | `waiter/`    | Aplikasi waiter untuk HP/tablet (disajikan di `/waiter/`)                                                                                  |
 | `pesanan/`   | Papan Pesanan Masuk (disajikan di `/pesanan/`)                                                                                             |
+| `kasir/`     | Halaman Kasir: shift, pembayaran, struk (disajikan di `/kasir/`)                                                                           |
 | `sql/`       | Skema database lokal. `000_platform.sql` = pengganti Supabase (role, `auth.uid()`, login). `001_schema.sql` = salinan skema Lovable Cloud. |
 | `web/`       | Konfigurasi build desktop: klien Supabase diarahkan ke server lokal                                                                        |
 | `installer/` | Script Inno Setup                                                                                                                          |

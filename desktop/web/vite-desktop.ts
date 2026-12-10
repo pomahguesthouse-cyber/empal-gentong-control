@@ -15,7 +15,7 @@ const norm = (id: string) => (id.split("?")[0] ?? id).replace(/\\/g, "/");
 // Penyesuaian khusus versi Windows, tanpa mengubah file sumber Lovable:
 // - klien Supabase diarahkan ke server cabang lokal;
 // - halaman /cabang diganti "Data Cabang" (satu cabang, plus info server & backup);
-// - label menu "Manajemen cabang" diganti "Data cabang", plus menu "Pesanan masuk".
+// - label menu "Manajemen cabang" diganti "Data cabang", plus menu "Kasir" dan "Pesanan masuk".
 function penyesuaianDesktop(): Plugin {
   return {
     name: "egc-desktop-overrides",
@@ -49,27 +49,33 @@ function penyesuaianDesktop(): Plugin {
   };
 }
 
-// Menu "Pesanan masuk" (papan pesanan open, halaman /pesanan/ di egc-server).
+// Menu "Kasir" dan "Pesanan masuk" (halaman /kasir/ dan /pesanan/ di egc-server).
 // Halaman itu di luar SPA, jadi tautannya memuat ulang dokumen.
 function tambahMenuPesanan(code: string): string {
   const ganti: [string, string][] = [
     [
       '{ title: "Dashboard", url: "/", icon: LayoutDashboard }',
-      '{ title: "Dashboard", url: "/", icon: LayoutDashboard },\n      { title: "Pesanan masuk", url: "/pesanan/", icon: ClipboardList }',
+      '{ title: "Dashboard", url: "/", icon: LayoutDashboard },\n      { title: "Kasir", url: "/kasir/", icon: Banknote },\n      { title: "Pesanan masuk", url: "/pesanan/", icon: ClipboardList }',
     ],
     [
       '  ShieldAlert,\n} from "lucide-react";',
-      '  ShieldAlert,\n  ClipboardList,\n} from "lucide-react";',
+      '  ShieldAlert,\n  ClipboardList,\n  Banknote,\n} from "lucide-react";',
     ],
-    ["diizinkan.includes(i.url)", '(i.url === "/pesanan/" || diizinkan.includes(i.url))'],
-    ["<Link to={item.url}", '<Link to={item.url} reloadDocument={item.url === "/pesanan/"}'],
+    [
+      "diizinkan.includes(i.url)",
+      '((i.url === "/kasir/" && ["owner", "manager", "kasir"].includes(profil?.role ?? "")) || i.url === "/pesanan/" || diizinkan.includes(i.url))',
+    ],
+    [
+      "<Link to={item.url}",
+      '<Link to={item.url} reloadDocument={["/kasir/", "/pesanan/"].includes(item.url)}',
+    ],
   ];
   // File sumber di Windows bisa berakhiran baris CRLF; samakan dulu supaya pola cocok.
   let hasil = code.replace(/\r\n/g, "\n");
   for (const [dari, ke] of ganti) {
     if (!hasil.includes(dari)) {
       // Semua atau tidak sama sekali: menu setengah jadi bisa merusak build.
-      console.warn(`[egc-desktop] menu Pesanan masuk: pola tidak ditemukan: ${dari}`);
+      console.warn(`[egc-desktop] menu Kasir/Pesanan masuk: pola tidak ditemukan: ${dari}`);
       return code;
     }
     hasil = hasil.replace(dari, ke);

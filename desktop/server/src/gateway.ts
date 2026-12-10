@@ -4,7 +4,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import os from "node:os";
 
-import { backupDir, pesananDir, VERSION, waiterDir, webDir, type Config } from "./config";
+import { backupDir, kasirDir, pesananDir, VERSION, waiterDir, webDir, type Config } from "./config";
 import { backupAsync, daftarBackup } from "./ops";
 import { sign, verify } from "./jwt";
 
@@ -213,9 +213,13 @@ export function createGateway(cfg: Config) {
   }
 
   function serveStatic(req: http.IncomingMessage, res: http.ServerResponse, url: URL) {
-    // Aplikasi waiter (HP/tablet) dan papan Pesanan Masuk ada di folder terpisah,
-    // disajikan di /waiter/ dan /pesanan/ (HTML + JS biasa, tanpa build).
-    const terpisah: Record<string, () => string> = { waiter: waiterDir, pesanan: pesananDir };
+    // Aplikasi waiter (HP/tablet), papan Pesanan Masuk, dan halaman Kasir ada di
+    // folder terpisah, disajikan di /waiter/, /pesanan/, /kasir/ (HTML + JS biasa, tanpa build).
+    const terpisah: Record<string, () => string> = {
+      waiter: waiterDir,
+      pesanan: pesananDir,
+      kasir: kasirDir,
+    };
     const segmen = url.pathname.split("/")[1] ?? "";
     if (terpisah[segmen] && url.pathname === `/${segmen}`) {
       res.writeHead(302, { location: `/${segmen}/` + url.search }).end();
