@@ -4,8 +4,8 @@ $ErrorActionPreference = "Stop"
 $root = Resolve-Path (Join-Path $PSScriptRoot "../..")
 $stage = Join-Path $root "desktop/build/stage"
 $env:EGC_HOME = $stage
-$env:EGC_DATA = Join-Path $env:RUNNER_TEMP "egc-data"
-if (-not $env:RUNNER_TEMP) { $env:EGC_DATA = Join-Path $env:TEMP "egc-data" }
+$tmpRoot = if ($env:RUNNER_TEMP) { $env:RUNNER_TEMP } else { $env:TEMP }
+$env:EGC_DATA = Join-Path $tmpRoot "egc-data"
 if (Test-Path $env:EGC_DATA) { Remove-Item -Recurse -Force $env:EGC_DATA }
 $exe = Join-Path $stage "egc-server.exe"
 

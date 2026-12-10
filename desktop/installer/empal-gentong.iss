@@ -80,12 +80,14 @@ end;
 function GetPort(Param: String): String;
 var
   S: String;
+  A: AnsiString;
   P: Integer;
 begin
   Result := '8080';
   if SudahTerpasang() then begin
     { Ambil port dari config.json yang sudah ada (cukup cari "port": angka). }
-    if LoadStringFromFile(DataDirPath() + '\config.json', S) then begin
+    if LoadStringFromFile(DataDirPath() + '\config.json', A) then begin
+      S := String(A);
       P := Pos('"port": ', S);
       if P > 0 then begin
         S := Copy(S, P + 8, 6);

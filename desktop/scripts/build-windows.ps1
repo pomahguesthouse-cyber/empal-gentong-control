@@ -24,7 +24,9 @@ New-Item -ItemType Directory -Force -Path $stage | Out-Null
 function Get-File($url, $out) {
   if (-not (Test-Path $out)) {
     Write-Host "Mengunduh $url"
-    Invoke-WebRequest -Uri $url -OutFile $out
+    # -UseBasicParsing: Windows PowerShell 5.1 tanpa ini butuh mesin IE (tidak ada di Windows 11).
+    Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile "$out.part"
+    Move-Item -Force "$out.part" $out
   }
 }
 
@@ -33,7 +35,8 @@ try {
   Write-Host "== 1. Tampilan web (SPA) =="
   if (-not (Test-Path "node_modules")) { npm install --no-package-lock --no-audit --no-fund }
   $env:EGC_DESKTOP = "1"
-  npx vite build
+  # Panggil vite lewat node langsung: lebih tahan bila "npx" di PATH tertimpa file lain.
+  node node_modules/vite/bin/vite.js build
   if ($LASTEXITCODE -ne 0) { throw "vite build gagal" }
   Remove-Item Env:EGC_DESKTOP
   Copy-Item -Recurse "dist-desktop/client" (Join-Path $stage "web")
@@ -51,12 +54,12 @@ try {
     $out = Join-Path $cache "postgresql-$v.zip"
     if (Test-Path $out) { $pgZip = $out; break }
     try {
-      Invoke-WebRequest -Uri $url -Method Head | Out-Null
-      Get-File $url $out
-      $pgZip = $out
-      Write-Host "PostgreSQL $v"
-      break
-    } catch { }
+      Invoke-WebRequest -UseBasicParsing -Uri $url -Method Head | Out-Null
+    } catch { continue }
+    Get-File $url $out
+    $pgZip = $out
+    Write-Host "PostgreSQL $v"
+    break
   }
   if (-not $pgZip) { throw "Tidak menemukan unduhan PostgreSQL 16 di EDB" }
   $pgTmp = Join-Path $build "pg-extract"
@@ -73,6 +76,11 @@ try {
   $prZip = Join-Path $cache "postgrest-$PostgrestVersion.zip"
   Get-File "https://github.com/PostgREST/postgrest/releases/download/v$PostgrestVersion/postgrest-v$PostgrestVersion-windows-x86-64.zip" $prZip
   Expand-Archive $prZip (Join-Path $stage "postgrest")
+  # postgrest.exe Windows butuh libpq.dll (dan dependensinya); tanpa ini keluar dengan 0xC0000135.
+  foreach ($dll in "libpq.dll", "libssl-3-x64.dll", "libcrypto-3-x64.dll", "libintl-9.dll", "libiconv-2.dll", "zlib1.dll") {
+    $src = Join-Path $pgsql "bin/$dll"
+    if (Test-Path $src) { Copy-Item $src (Join-Path $stage "postgrest") }
+  }
 
   Write-Host "== 5. WinSW $WinswVersion =="
   $winsw = Join-Path $cache "WinSW-$WinswVersion-x64.exe"
@@ -82,7 +90,12 @@ try {
 
   Write-Host "== 6. Installer (Inno Setup) =="
   $iscc = (Get-Command iscc -ErrorAction SilentlyContinue).Source
-  if (-not $iscc) { $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" }
+  if (-not $iscc) {
+    # winget bisa memasang Inno Setup per-user (LOCALAPPDATA) atau untuk semua user.
+    $iscc = @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe") |
+      Where-Object { Test-Path $_ } | Select-Object -First 1
+    if (-not $iscc) { throw "ISCC.exe (Inno Setup 6) tidak ditemukan" }
+  }
   & $iscc "/DAppVersion=$Version" "/DStageDir=$stage" "/O$build" "desktop/installer/empal-gentong.iss"
   if ($LASTEXITCODE -ne 0) { throw "ISCC gagal" }
   Get-ChildItem $build -Filter "*.exe" | ForEach-Object { Write-Host "Installer: $($_.FullName)" }
