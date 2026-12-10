@@ -64,7 +64,11 @@ export function installServices(opts: { lan: boolean }): void {
     "/Q",
   ]);
   run("icacls", [path.join(dataDir(), "*"), "/reset", "/T", "/C", "/Q"]);
+  // Hentikan dulu: unregister pada service yang masih jalan hanya menandainya
+  // "akan dihapus" (Disabled), sehingga register gagal dan service tak bisa start.
+  stopServices();
   run(pgBin("pg_ctl"), ["unregister", "-N", SVC_DB], { allowFail: true });
+  waitServiceGone(SVC_DB, 30_000);
   run(pgBin("pg_ctl"), [
     "register",
     "-N",
@@ -142,6 +146,15 @@ function waitServiceStopped(name: string, timeoutMs: number): boolean {
     sleepMs(1000);
   }
   return false;
+}
+
+/** Menunggu sampai service benar-benar terhapus (sc query: 1060 = tidak ada). */
+function waitServiceGone(name: string, timeoutMs: number): void {
+  const end = Date.now() + timeoutMs;
+  while (Date.now() < end) {
+    if (run("sc.exe", ["query", name], { allowFail: true }).code === 1060) return;
+    sleepMs(500);
+  }
 }
 
 export function stopServices(): void {

@@ -207,17 +207,31 @@ end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
-  Kode: Integer;
+  Kode, I: Integer;
+  PidFile: String;
 begin
   Result := '';
   { Pembaruan: hentikan service lama supaya file bisa ditimpa. }
-  if SudahTerpasang() and FileExists(ExpandConstant('{app}\egc-server.exe')) then
+  if SudahTerpasang() and FileExists(ExpandConstant('{app}\egc-server.exe')) then begin
     Exec(ExpandConstant('{app}\egc-server.exe'), 'stop-services', '', SW_HIDE, ewWaitUntilTerminated, Kode);
-  { Jaga-jaga untuk egc-server versi lama (0.1.x) yang tidak menunggu database
-    berhenti: net stop menunggu sampai service STOPPED, /y menghentikan juga
-    service yang bergantung. }
+    Log('egc-server stop-services: kode ' + IntToStr(Kode));
+  end;
+  { Jaga-jaga untuk egc-server versi lama (0.1.x/0.2.0) yang tidak menunggu
+    database berhenti: net stop menunggu sampai service STOPPED, /y menghentikan
+    juga service yang bergantung. }
   Exec(ExpandConstant('{sys}\net.exe'), 'stop EmpalGentongServer /y', '', SW_HIDE, ewWaitUntilTerminated, Kode);
+  Log('net stop EmpalGentongServer: kode ' + IntToStr(Kode));
   Exec(ExpandConstant('{sys}\net.exe'), 'stop EmpalGentongDB /y', '', SW_HIDE, ewWaitUntilTerminated, Kode);
+  Log('net stop EmpalGentongDB: kode ' + IntToStr(Kode));
+  { postmaster.pid baru hilang setelah semua proses postgres keluar (dan
+    melepas file di pgsql\bin). Tunggu maksimal 60 detik. }
+  PidFile := DataDirPath() + '\pgdata\postmaster.pid';
+  I := 0;
+  while FileExists(PidFile) and (I < 120) do begin
+    Sleep(500);
+    I := I + 1;
+  end;
+  Log('postmaster.pid masih ada: ' + IntToStr(Ord(FileExists(PidFile))) + ' setelah ' + IntToStr(I * 500) + ' ms');
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
