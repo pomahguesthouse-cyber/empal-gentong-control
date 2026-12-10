@@ -1,0 +1,127 @@
+.hal.lebar {
+  max-width: none;
+}
+.atas a {
+  color: #fff;
+  text-decoration: none;
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.saring {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.saring .info-kecil {
+  margin-left: auto;
+  color: var(--redup);
+  font-size: 13px;
+}
+.papan {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+.tiket {
+  background: var(--kartu);
+  border: 1px solid var(--garis);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.tiket.baru {
+  animation: kedip 1.2s ease-in-out 4;
+  border-color: #f59e0b;
+}
+@keyframes kedip {
+  50% {
+    box-shadow: 0 0 0 4px #fcd34d;
+  }
+}
+.tiket header {
+  background: var(--utama);
+  color: #fff;
+  padding: 10px 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.tiket header.bungkus {
+  background: #1d4ed8;
+}
+.tiket header b {
+  font-size: 18px;
+}
+.tiket header small {
+  opacity: 0.85;
+  font-size: 12px;
+  text-align: right;
+}
+.tiket .meta {
+  padding: 8px 12px;
+  font-size: 13px;
+  color: var(--redup);
+  border-bottom: 1px dashed var(--garis);
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.tiket .meta .lama {
+  font-weight: 600;
+}
+.tiket .meta .lama.telat {
+  color: var(--merah);
+}
+.tiket ul {
+  list-style: none;
+  margin: 0;
+  padding: 6px 12px;
+}
+.tiket li {
+  padding: 6px 0;
+  border-bottom: 1px solid #fff1e6;
+  display: flex;
+  gap: 8px;
+}
+.tiket li:last-child {
+  border-bottom: 0;
+}
+.tiket li .q {
+  font-weight: 800;
+  min-width: 28px;
+}
+.tiket li .n small {
+  display: block;
+  color: var(--redup);
+  font-size: 12px;
+}
+.tiket li .n .catat {
+  color: #b45309;
+  font-weight: 600;
+}
+.tiket li.tambahan {
+  background: #fffbeb;
+  margin: 0 -12px;
+  padding: 6px 12px;
+}
+.tiket footer {
+  padding: 8px 12px 10px;
+  display: flex;
+  justify-content: space-between;
+  font-weight: 700;
+  border-top: 1px dashed var(--garis);
+}
+.galat-bar {
+  background: #fee2e2;
+  color: var(--merah);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  font-size: 14px;
+}

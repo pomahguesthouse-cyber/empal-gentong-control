@@ -19,6 +19,42 @@ egc-server.exe  (service "EmpalGentongServer")
 - **PostgREST** menggantikan API data Supabase, jadi kode aplikasi (`supabase.from(...)`, `supabase.rpc(...)`) tidak diubah.
 - **egc-server** (TypeScript, dikompilasi Bun jadi satu `.exe`) menyajikan web, menangani login, menjalankan PostgREST, serta perintah setup/backup/restore.
 
+## Aplikasi waiter (HP/tablet)
+
+Waiter membuka **http://<ip-pc>:8080/waiter** di browser HP/tablet (alamatnya juga
+tampil di halaman Data Cabang). Bisa dipasang ke layar utama lewat menu browser
+"Tambahkan ke layar utama". Aplikasi ini hanya untuk mencatat pesanan tamu:
+
+1. Login dengan akun berperan `waiter` (kasir/manager/owner juga boleh).
+2. Pilih Makan di tempat + nomor meja, atau Bungkus; isi **atas nama** dan jumlah tamu.
+3. Pilih menu (kategori, cari, varian, tambahan, catatan), lalu **Kirim**.
+   Pesanan masuk ke tabel `orders` berstatus `open` dan diteruskan ke kasir.
+4. Bila meja masih punya pesanan terbuka, menu baru **digabung** ke pesanan itu
+   dengan catatan `TAMBAHAN`. Tab "Meja terbuka" menampilkan pesanan terbuka hari ini.
+
+Kodenya di `waiter/` (HTML + JavaScript biasa, tanpa build), disajikan egc-server
+di `/waiter/`. Pesanan dibuat lewat fungsi database `waiter_kirim_pesanan`
+(`sql/003_waiter.sql`) yang menghitung harga sendiri (harga cabang, varian,
+tambahan) dan pajak/service dari pengaturan cabang. Waiter tidak bisa menulis
+langsung ke tabel pesanan, membayar, memberi diskon, atau membatalkan.
+
+Membuat akun waiter:
+
+```bat
+egc-server akun --username waiter1 --password rahasia123 --nama "Waiter Satu" --peran waiter
+```
+
+Cabang baru otomatis diberi meja contoh "Meja 1" sampai "Meja 10" (bila belum punya meja).
+
+## Pesanan Masuk
+
+Menu **Pesanan masuk** di sidebar aplikasi cabang (atau langsung
+`http://<ip-pc>:8080/pesanan`) membuka papan semua pesanan berstatus `open`
+per meja/bungkus: isi pesanan, catatan, item `TAMBAHAN` ditandai, lama menunggu,
+dan total. Diperbarui otomatis tiap 5 detik dengan bunyi saat ada pesanan baru
+atau tambahan. Hanya baca; bisa dibuka owner, manager, kasir, dapur, waiter.
+Kodenya di `pesanan/` (HTML + JS biasa), memakai sesi login aplikasi cabang.
+
 ## Aplikasi jendela (Tauri)
 
 Shortcut "Empal Gentong" di Start menu dan desktop membuka `app\EmpalGentong.exe`:
@@ -44,6 +80,8 @@ perlu Rust atau Visual Studio. Jalankan ulang skrip itu bila `app/` diubah.
 | Folder       | Isi                                                                                                                                        |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | `server/`    | Kode `egc-server`                                                                                                                          |
+| `waiter/`    | Aplikasi waiter untuk HP/tablet (disajikan di `/waiter/`)                                                                                  |
+| `pesanan/`   | Papan Pesanan Masuk (disajikan di `/pesanan/`)                                                                                             |
 | `sql/`       | Skema database lokal. `000_platform.sql` = pengganti Supabase (role, `auth.uid()`, login). `001_schema.sql` = salinan skema Lovable Cloud. |
 | `web/`       | Konfigurasi build desktop: klien Supabase diarahkan ke server lokal                                                                        |
 | `installer/` | Script Inno Setup                                                                                                                          |
@@ -113,3 +151,14 @@ pernah terpasang.
 - Sinkronisasi ke pusat (Supabase cloud) — tahap berikutnya.
 - Installer belum ditandatangani sertifikat, jadi Windows SmartScreen akan
   memberi peringatan ("More info" → "Run anyway").
+
+## Data menu awal
+
+`data/menu-lovable.sql` berisi salinan menu dari Lovable Cloud (kategori, menu,
+varian, level pedas/tambahan, harga GoFood/GrabFood) dengan UUID yang sama
+dengan pusat. Aman dijalankan ulang (upsert, tidak menghapus). Tidak diterapkan
+otomatis; jalankan sekali di cabang baru:
+
+```bat
+"C:\Program Files\EmpalGentong\pgsql\bin\psql.exe" -h 127.0.0.1 -p 54329 -U postgres -d egc -f menu-lovable.sql
+```

@@ -394,6 +394,29 @@ function HalamanDataCabang() {
                         PC ini belum tersambung ke jaringan.
                       </p>
                     )}
+                    {info.data.alamat_lan.length > 0 && (
+                      <>
+                        <p className="pt-1 text-muted-foreground">Aplikasi waiter (pemesanan):</p>
+                        {info.data.alamat_lan
+                          .map((a) => `${a}/waiter`)
+                          .map((a) => (
+                            <div
+                              key={a}
+                              className="flex items-center justify-between gap-2 rounded-md border px-3 py-2"
+                            >
+                              <span className="truncate font-mono text-xs">{a}</span>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="size-7"
+                                onClick={() => salin(a)}
+                              >
+                                <Copy className="size-3.5" />
+                              </Button>
+                            </div>
+                          ))}
+                      </>
+                    )}
                     <p className="text-xs text-muted-foreground">
                       Bila tidak bisa dibuka dari perangkat lain, pastikan opsi akses jaringan
                       dicentang saat instalasi.

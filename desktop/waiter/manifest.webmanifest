@@ -1,0 +1,11 @@
+{
+  "name": "Waiter Empal Gentong",
+  "short_name": "Waiter EG",
+  "start_url": "/waiter/",
+  "scope": "/waiter/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fff7ed",
+  "theme_color": "#7c2d12",
+  "icons": [{ "src": "icon.png", "sizes": "1024x1024", "type": "image/png", "purpose": "any" }]
+}

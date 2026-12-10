@@ -45,6 +45,9 @@ try {
   bun build desktop/server/src/main.ts --compile --target=bun-windows-x64 --outfile (Join-Path $stage "egc-server.exe")
   if ($LASTEXITCODE -ne 0) { throw "bun build gagal" }
   Copy-Item -Recurse "desktop/sql" (Join-Path $stage "sql")
+  # Aplikasi waiter (HP/tablet), disajikan di /waiter/ tanpa proses build.
+  Copy-Item -Recurse "desktop/waiter" (Join-Path $stage "waiter")
+  Copy-Item -Recurse "desktop/pesanan" (Join-Path $stage "pesanan")
 
   Write-Host "== 3. PostgreSQL 16 =="
   $candidates = if ($PgVersion) { @($PgVersion) } else { (30..9 | ForEach-Object { "16.$_" }) }
