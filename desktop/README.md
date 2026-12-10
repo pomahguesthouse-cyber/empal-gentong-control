@@ -92,8 +92,13 @@ akun berperan `kasir` (manager/owner juga boleh):
    untuk lebih dari satu metode.
 5. **Struk** 58/80 mm (pengaturan ⚙), header/alamat/footer dari Data Cabang;
    cetak ulang dari tab "Lunas shift ini".
-6. **Batalkan pesanan** (void) dengan alasan, khusus manager/owner.
-7. **Tutup shift**: hitung uang di laci, sistem menghitung kas seharusnya (modal +
+6. **⇄ Pindah meja**: pindah ke meja kosong; bila meja tujuan masih ada tagihan,
+   kasir/waiter diminta konfirmasi untuk menggabungkan.
+   **⊕ Gabung tagihan** (rombongan): centang beberapa tagihan lain, semua item
+   dipindah ke tagihan yang sedang dibuka lalu dibayar sekali. Tombol yang sama
+   ada di aplikasi waiter (tab Meja terbuka). Fungsi di `sql/006_pindah_meja.sql`.
+7. **Batalkan pesanan** (void) dengan alasan, khusus manager/owner.
+8. **Tutup shift**: hitung uang di laci, sistem menghitung kas seharusnya (modal +
    semua pembayaran tunai) dan selisihnya, lalu cetak laporan shift. Hasilnya
    muncul di Laporan keuangan > Arus kas per shift.
 

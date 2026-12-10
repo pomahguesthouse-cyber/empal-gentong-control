@@ -404,6 +404,7 @@
           <small>${esc(o.order_no)} · a.n. ${esc(o.customer_name || "-")} · ${o.guest_count} tamu · masuk ${jam(o.created_at)}</small></div>
         <div class="d-tombol">
           <button class="btn garis kecil" data-aksi="pindah">⇄ Pindah meja</button>
+          ${S.pesanan.length > 1 ? `<button class="btn garis kecil" data-aksi="gabung">⊕ Gabung tagihan</button>` : ""}
           ${bisaBatal ? `<button class="btn garis kecil" data-aksi="batal">Batalkan pesanan</button>` : ""}
         </div>
       </header>
@@ -802,6 +803,59 @@
     }
   }
 
+  // Gabung tagihan rombongan: pilih beberapa tagihan lain untuk digabung ke tagihan ini.
+  let gabung = null;
+  function modalGabung(o) {
+    gabung = { order: o, pilih: new Set(), sibuk: false };
+    renderGabung();
+  }
+  function subtotalOrder(o) {
+    return (o.order_items || []).reduce((a, it) => a + Number(it.line_total), 0);
+  }
+  function renderGabung() {
+    const o = gabung.order;
+    const lain = S.pesanan.filter((x) => x.id !== o.id);
+    const dipilih = lain.filter((x) => gabung.pilih.has(x.id));
+    const total = subtotalOrder(o) + dipilih.reduce((a, x) => a + subtotalOrder(x), 0);
+    bukaModal(
+      `<h3>Gabung tagihan rombongan</h3>
+       <p class="redup">Pilih tagihan yang dibayar bersama. Semua item dipindah ke tagihan
+         <b>${esc(judulPesanan(o))}</b> (${esc(o.order_no)}), tagihan lain ditutup.</p>
+       <div class="pilih-gabung">${lain
+         .map(
+           (x) => `<label class="${gabung.pilih.has(x.id) ? "aktif" : ""}">
+             <input type="checkbox" data-m="g-pilih" data-id="${x.id}" ${gabung.pilih.has(x.id) ? "checked" : ""} ${gabung.sibuk ? "disabled" : ""} />
+             <span><b>${esc(judulPesanan(x))}</b><small>${esc(x.order_no)} · a.n. ${esc(x.customer_name || "-")}</small></span>
+             <span class="nilai">${rp(subtotalOrder(x))}</span>
+           </label>`,
+         )
+         .join("")}</div>
+       <div class="ringkas-gabung"><span>${dipilih.length + 1} tagihan · subtotal gabungan</span><b>${rp(total)}</b></div>
+       <div class="kaki"><button class="btn garis" data-m="tutup">Batal</button>
+       <button class="btn" data-m="g-ok" ${!dipilih.length || gabung.sibuk ? "disabled" : ""}>Gabungkan ${dipilih.length ? dipilih.length + 1 + " tagihan" : ""}</button></div>`,
+    );
+  }
+  async function jalankanGabung() {
+    const asal = [...gabung.pilih];
+    if (!asal.length) return;
+    gabung.sibuk = true;
+    renderGabung();
+    try {
+      const h = await rpc("gabung_tagihan", { p_tujuan: gabung.order.id, p_asal: asal });
+      tutupModal();
+      gabung = null;
+      toast(`${h.digabung.length} tagihan digabung ke ${h.order_no}`);
+      S.pilih = h.order_id;
+      resetBayar();
+      await muatPesanan().catch(() => {});
+      render();
+    } catch (e) {
+      gabung.sibuk = false;
+      toast(e.message || "Gagal menggabung tagihan");
+      renderGabung();
+    }
+  }
+
   function modalBatal(o) {
     bukaModal(
       `<h3>Batalkan pesanan ${esc(o.order_no)}?</h3>
@@ -1066,6 +1120,11 @@
         if (o) modalPindah(o);
         return;
       }
+      case "gabung": {
+        const o = pesananTerpilih();
+        if (o) modalGabung(o);
+        return;
+      }
       case "batal": {
         const o = pesananTerpilih();
         if (o) modalBatal(o);
@@ -1087,6 +1146,12 @@
       pindah.terisi = null;
       renderPindah();
     }
+    if (m === "g-pilih" && gabung) {
+      if (el.checked) gabung.pilih.add(el.dataset.id);
+      else gabung.pilih.delete(el.dataset.id);
+      renderGabung();
+    }
+    if (m === "g-ok" && gabung) jalankanGabung();
     if (m === "cetak") modalAksi.cetak?.();
     if (m === "kertas") {
       S.kertas = el.dataset.v;

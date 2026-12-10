@@ -4,6 +4,7 @@
 --   masih punya tagihan terbuka, fungsi hanya memberi tahu (terisi = true);
 --   dengan p_gabung = true semua item dipindah ke tagihan meja tujuan dan
 --   tagihan asal dihapus (bukan void, supaya tidak tercatat sebagai batal).
+-- - gabung_tagihan: menggabung tagihan beberapa meja sekaligus (rombongan).
 -- - waiter_kirim_pesanan: nomor urut pesanan memakai nomor terbesar hari ini.
 -- =====================================================================
 SET search_path = public;
@@ -269,3 +270,74 @@ END
 $function$;
 REVOKE ALL ON FUNCTION public.pindah_meja(uuid, uuid, boolean) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.pindah_meja(uuid, uuid, boolean) TO authenticated;
+
+-- Gabung tagihan beberapa meja sekaligus (rombongan): semua item tagihan
+-- p_asal pindah ke tagihan p_tujuan; tagihan asal dihapus.
+CREATE OR REPLACE FUNCTION public.gabung_tagihan(p_tujuan uuid, p_asal uuid[])
+ RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_role text := app_role();
+  v_user uuid := app_user_id();
+  v_tujuan orders%ROWTYPE;
+  v_asal orders%ROWTYPE;
+  v_id uuid;
+  v_sub bigint;
+  t record;
+  v_tamu int := 0;
+  v_jml int := 0;
+  v_n int;
+  v_daftar jsonb := '[]'::jsonb;
+BEGIN
+  IF v_role IS NULL OR NOT (v_role = ANY (ARRAY['owner','manager','kasir','waiter'])) THEN
+    RAISE EXCEPTION 'Akun ini tidak boleh menggabung tagihan' USING ERRCODE = '42501';
+  END IF;
+  SELECT * INTO v_tujuan FROM orders WHERE id = p_tujuan;
+  IF NOT FOUND OR NOT akses_cabang(v_tujuan.branch_id) THEN
+    RAISE EXCEPTION 'Tagihan tujuan tidak ditemukan' USING ERRCODE = 'P0002';
+  END IF;
+  -- Buang duplikat dan tagihan tujuan sendiri dari daftar asal.
+  p_asal := ARRAY(SELECT DISTINCT x FROM unnest(p_asal) AS x WHERE x IS NOT NULL AND x <> p_tujuan);
+  IF coalesce(array_length(p_asal, 1), 0) = 0 THEN
+    RAISE EXCEPTION 'Pilih minimal satu tagihan yang digabung' USING ERRCODE = '22023';
+  END IF;
+
+  PERFORM pg_advisory_xact_lock(hashtext('egc_order_' || v_tujuan.branch_id::text));
+  SELECT * INTO v_tujuan FROM orders WHERE id = p_tujuan FOR UPDATE;
+  IF v_tujuan.status <> 'open' OR v_tujuan.voided_at IS NOT NULL THEN
+    RAISE EXCEPTION 'Tagihan tujuan sudah tidak terbuka' USING ERRCODE = '55000';
+  END IF;
+
+  FOREACH v_id IN ARRAY p_asal LOOP
+    CONTINUE WHEN v_id = p_tujuan;
+    SELECT * INTO v_asal FROM orders WHERE id = v_id FOR UPDATE;
+    IF NOT FOUND OR v_asal.branch_id <> v_tujuan.branch_id
+       OR v_asal.status <> 'open' OR v_asal.voided_at IS NOT NULL THEN
+      RAISE EXCEPTION 'Ada tagihan yang sudah tidak terbuka. Muat ulang lalu coba lagi.' USING ERRCODE = '55000';
+    END IF;
+    UPDATE order_items SET order_id = p_tujuan WHERE order_id = v_id;
+    GET DIAGNOSTICS v_n = ROW_COUNT;
+    v_jml := v_jml + v_n;
+    v_tamu := v_tamu + v_asal.guest_count;
+    v_daftar := v_daftar || jsonb_build_object(
+      'order_no', v_asal.order_no,
+      'meja', coalesce((SELECT name FROM tables WHERE id = v_asal.table_id), 'Bungkus'));
+    DELETE FROM orders WHERE id = v_id;
+    INSERT INTO audit_log (branch_id, user_id, action, entity, entity_id, before_json, after_json)
+    VALUES (v_tujuan.branch_id, v_user, 'gabung_meja', 'orders', p_tujuan, to_jsonb(v_asal),
+            jsonb_build_object('dari_order', v_asal.order_no, 'ke_order', v_tujuan.order_no, 'jumlah_item', v_n));
+  END LOOP;
+
+  SELECT coalesce(sum(line_total), 0) INTO v_sub FROM order_items WHERE order_id = p_tujuan;
+  SELECT * INTO t FROM egc_hitung_total(v_sub, least(v_tujuan.discount_total, v_sub), v_tujuan.branch_id);
+  UPDATE orders SET guest_count = v_tujuan.guest_count + v_tamu,
+                    subtotal = t.subtotal, discount_total = t.diskon,
+                    service_charge_total = t.service, tax_total = t.pajak,
+                    grand_total = t.grand_total
+   WHERE id = p_tujuan;
+  RETURN jsonb_build_object('order_id', p_tujuan, 'order_no', v_tujuan.order_no,
+                            'digabung', v_daftar, 'jumlah_item', v_jml);
+END
+$function$;
+REVOKE ALL ON FUNCTION public.gabung_tagihan(uuid, uuid[]) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.gabung_tagihan(uuid, uuid[]) TO authenticated;
