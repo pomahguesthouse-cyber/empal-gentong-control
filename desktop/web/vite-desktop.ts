@@ -52,7 +52,7 @@ function penyesuaianDesktop(): Plugin {
 // Menu "Pesanan masuk" (papan pesanan open, halaman /pesanan/ di egc-server).
 // Halaman itu di luar SPA, jadi tautannya memuat ulang dokumen.
 function tambahMenuPesanan(code: string): string {
-  const ganti: [string | RegExp, string][] = [
+  const ganti: [string, string][] = [
     [
       '{ title: "Dashboard", url: "/", icon: LayoutDashboard }',
       '{ title: "Dashboard", url: "/", icon: LayoutDashboard },\n      { title: "Pesanan masuk", url: "/pesanan/", icon: ClipboardList }',
@@ -64,14 +64,17 @@ function tambahMenuPesanan(code: string): string {
     ["diizinkan.includes(i.url)", '(i.url === "/pesanan/" || diizinkan.includes(i.url))'],
     ["<Link to={item.url}", '<Link to={item.url} reloadDocument={item.url === "/pesanan/"}'],
   ];
+  // File sumber di Windows bisa berakhiran baris CRLF; samakan dulu supaya pola cocok.
+  let hasil = code.replace(/\r\n/g, "\n");
   for (const [dari, ke] of ganti) {
-    if (!code.includes(dari as string)) {
+    if (!hasil.includes(dari)) {
+      // Semua atau tidak sama sekali: menu setengah jadi bisa merusak build.
       console.warn(`[egc-desktop] menu Pesanan masuk: pola tidak ditemukan: ${dari}`);
       return code;
     }
-    code = code.replace(dari, ke);
+    hasil = hasil.replace(dari, ke);
   }
-  return code;
+  return hasil;
 }
 
 export function desktopConfig() {
