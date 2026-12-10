@@ -74,7 +74,7 @@ export const backupDir = () => path.join(dataDir(), "backups");
 export const logDir = () => path.join(dataDir(), "logs");
 export const postgrestConfPath = () => path.join(dataDir(), "postgrest.conf");
 
-export const DOMAIN_INTERNAL = "empalgentong.local";
+export const DOMAIN_INTERNAL = "maremflow.local";
 export const usernameKeEmail = (u: string) => {
   const b = u.trim().toLowerCase();
   return b.includes("@") ? b : `${b}@${DOMAIN_INTERNAL}`;

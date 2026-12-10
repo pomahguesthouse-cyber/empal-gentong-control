@@ -11,5 +11,5 @@ cd "$(dirname "$0")/src-tauri"
 cargo build --release --target x86_64-pc-windows-gnu
 out=target/x86_64-pc-windows-gnu/release
 mkdir -p ../prebuilt
-cp "$out/EmpalGentong.exe" "$out/WebView2Loader.dll" ../prebuilt/
+cp "$out/MaremFlow.exe" "$out/WebView2Loader.dll" ../prebuilt/
 ls -la ../prebuilt

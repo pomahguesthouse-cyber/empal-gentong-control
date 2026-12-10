@@ -325,7 +325,7 @@
         await token(
           { grant_type: "password" },
           {
-            email: u.includes("@") ? u : u + "@empalgentong.local",
+            email: u.includes("@") ? u : u + "@maremflow.local",
             password: String(f.get("p") || ""),
           },
         ),

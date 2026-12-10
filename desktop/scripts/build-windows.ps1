@@ -96,7 +96,7 @@ try {
   # Dibangun dari Linux dengan desktop/app/build-cross.sh; hasilnya ada di desktop/app/prebuilt.
   $appDir = Join-Path $stage "app"
   New-Item -ItemType Directory -Force -Path $appDir | Out-Null
-  foreach ($f in "EmpalGentong.exe", "WebView2Loader.dll") {
+  foreach ($f in "MaremFlow.exe", "WebView2Loader.dll") {
     $src = Join-Path $root "desktop/app/prebuilt/$f"
     if (-not (Test-Path $src)) { throw "Tidak ada $src. Jalankan desktop/app/build-cross.sh dulu." }
     Copy-Item $src $appDir

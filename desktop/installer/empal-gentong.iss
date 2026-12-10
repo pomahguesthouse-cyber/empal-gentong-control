@@ -1,5 +1,5 @@
 ; Installer server cabang MAREM FLOW (Windows 10/11 64-bit).
-; Nama internal (AppId, folder EmpalGentong, EmpalGentong.exe, service EmpalGentong*)
+; Nama internal (AppId, folder EmpalGentong, service EmpalGentong*)
 ; sengaja tidak diganti supaya instalasi lama ter-upgrade di tempat.
 ; Dibangun oleh desktop/scripts/build-windows.ps1:
 ;   ISCC /DAppVersion=0.1.0 /DStageDir=desktop\build\stage desktop\installer\empal-gentong.iss
@@ -31,13 +31,13 @@ OutputBaseFilename=MaremFlow-ServerCabang-Setup-{#AppVersion}
 SetupIconFile=marem.ico
 WizardImageFile=wizard-besar.bmp
 WizardSmallImageFile=wizard-kecil.bmp
-UninstallDisplayIcon={app}\app\EmpalGentong.exe
+UninstallDisplayIcon={app}\app\MaremFlow.exe
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
 UninstallDisplayName={#AppName}
 CloseApplications=force
-CloseApplicationsFilter=EmpalGentong.exe
+CloseApplicationsFilter=MaremFlow.exe,EmpalGentong.exe
 RestartApplications=no
 SetupLogging=yes
 
@@ -58,27 +58,29 @@ Type: filesandordirs; Name: "{commonprograms}\Empal Gentong"
 Type: files; Name: "{autodesktop}\Empal Gentong.lnk"
 Type: files; Name: "{commonstartup}\Empal Gentong (ikon tray).lnk"
 Type: files; Name: "{app}\Buka Empal Gentong.url"
+; Aplikasi jendela lama (sebelum bernama MaremFlow.exe).
+Type: files; Name: "{app}\app\EmpalGentong.exe"
 
 [INI]
 Filename: "{app}\Buka MAREM FLOW.url"; Section: "InternetShortcut"; Key: "URL"; String: "http://localhost:{code:GetPort}/"
 
 [Icons]
 ; Aplikasi jendela sendiri (Tauri + WebView2). Shortcut browser tetap ada sebagai cadangan.
-Name: "{group}\MAREM FLOW"; Filename: "{app}\app\EmpalGentong.exe"; WorkingDir: "{app}\app"
+Name: "{group}\MAREM FLOW"; Filename: "{app}\app\MaremFlow.exe"; WorkingDir: "{app}\app"
 Name: "{group}\Buka di browser"; Filename: "{app}\Buka MAREM FLOW.url"
 Name: "{group}\Folder backup"; Filename: "{#DataDir}\backups"
-Name: "{autodesktop}\MAREM FLOW"; Filename: "{app}\app\EmpalGentong.exe"; WorkingDir: "{app}\app"; Tasks: desktopicon
+Name: "{autodesktop}\MAREM FLOW"; Filename: "{app}\app\MaremFlow.exe"; WorkingDir: "{app}\app"; Tasks: desktopicon
 ; Ikon tray (status server, backup, dll.) menyala otomatis saat pengguna Windows login.
-Name: "{commonstartup}\MAREM FLOW (ikon tray)"; Filename: "{app}\app\EmpalGentong.exe"; Parameters: "--tray"; WorkingDir: "{app}\app"; Check: AdaWebView2
+Name: "{commonstartup}\MAREM FLOW (ikon tray)"; Filename: "{app}\app\MaremFlow.exe"; Parameters: "--tray"; WorkingDir: "{app}\app"; Check: AdaWebView2
 
 [Run]
 ; Nyalakan ikon tray langsung (tanpa menunggu login berikutnya), sebagai pengguna yang login.
-Filename: "{app}\app\EmpalGentong.exe"; Parameters: "--tray"; WorkingDir: "{app}\app"; Flags: nowait runasoriginaluser; Check: AdaWebView2
-Filename: "{app}\app\EmpalGentong.exe"; WorkingDir: "{app}\app"; Description: "Buka aplikasi sekarang"; Flags: postinstall nowait skipifsilent runasoriginaluser; Check: AdaWebView2
+Filename: "{app}\app\MaremFlow.exe"; Parameters: "--tray"; WorkingDir: "{app}\app"; Flags: nowait runasoriginaluser; Check: AdaWebView2
+Filename: "{app}\app\MaremFlow.exe"; WorkingDir: "{app}\app"; Description: "Buka aplikasi sekarang"; Flags: postinstall nowait skipifsilent runasoriginaluser; Check: AdaWebView2
 Filename: "{app}\Buka MAREM FLOW.url"; Description: "Buka aplikasi di browser"; Flags: postinstall shellexec nowait skipifsilent runasoriginaluser; Check: not AdaWebView2
 
 [UninstallRun]
-Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM EmpalGentong.exe"; Flags: runhidden waituntilterminated; RunOnceId: "TutupAplikasi"
+Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM MaremFlow.exe"; Flags: runhidden waituntilterminated; RunOnceId: "TutupAplikasi"
 Filename: "{app}\egc-server.exe"; Parameters: "uninstall-services"; Flags: runhidden waituntilterminated; RunOnceId: "UninstallServices"
 
 [UninstallDelete]
@@ -231,6 +233,9 @@ var
 begin
   Result := '';
   { Tutup aplikasi jendela/ikon tray (tombol X-nya hanya menyembunyikan ke tray). }
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM MaremFlow.exe', '', SW_HIDE, ewWaitUntilTerminated, Kode);
+  Log('taskkill MaremFlow.exe: kode ' + IntToStr(Kode));
+  { Nama lama aplikasi jendela (sebelum 0.7.0). }
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM EmpalGentong.exe', '', SW_HIDE, ewWaitUntilTerminated, Kode);
   Log('taskkill EmpalGentong.exe: kode ' + IntToStr(Kode));
   { Pembaruan: hentikan service lama supaya file bisa ditimpa. }

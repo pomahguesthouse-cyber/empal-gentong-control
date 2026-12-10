@@ -2,10 +2,17 @@
 
 > Nama aplikasi: **MAREM FLOW** (sebelumnya "Empal Gentong"). Nama internal sengaja
 > tetap: folder `C:\Program Files\EmpalGentong` dan `C:\ProgramData\EmpalGentong`,
-> `EmpalGentong.exe`, service `EmpalGentongDB`/`EmpalGentongServer`, jadwal
-> "Empal Gentong Backup Harian", aturan firewall, AppId installer, database `egc`,
-> `egc-server`, dan domain login `@empalgentong.local`. Dengan begitu instalasi lama
-> ter-upgrade di tempat tanpa kehilangan data atau akun.
+> service `EmpalGentongDB`/`EmpalGentongServer`, jadwal "Empal Gentong Backup
+> Harian", aturan firewall, AppId installer, database `egc` dan `egc-server`.
+> Dengan begitu instalasi lama ter-upgrade di tempat tanpa kehilangan data.
+>
+> Yang ikut diganti di 0.7.0:
+> - Aplikasi jendela `EmpalGentong.exe` menjadi `MaremFlow.exe`. Installer menutup
+>   dan menghapus exe lama serta shortcut lama (Start menu, desktop, Startup).
+> - Domain login internal `@empalgentong.local` menjadi `@maremflow.local`
+>   (`sql/005_domain_maremflow.sql` memindahkan semua akun; password tetap).
+>   Login dengan alamat lama tetap diterima. Versi cloud (Lovable) tetap memakai
+>   `@empalgentong.local`; versi Windows diganti lewat `web/vite-desktop.ts`.
 >
 > Versi aplikasi (tampil di bawah logo) diambil dari `VERSION` di
 > `server/src/config.ts`; samakan juga `version` di `app/src-tauri/Cargo.toml` dan
@@ -102,13 +109,13 @@ egc-server akun --username kasir1 --password rahasia123 --nama "Kasir Satu" --pe
 
 ## Aplikasi jendela (Tauri)
 
-Shortcut "MAREM FLOW" di Start menu dan desktop membuka `app\EmpalGentong.exe`:
+Shortcut "MAREM FLOW" di Start menu dan desktop membuka `app\MaremFlow.exe`:
 jendela sendiri (WebView2 bawaan Windows, tanpa address bar) yang menampilkan
 aplikasi dari server lokal. Port dibaca dari `app\port.txt` (ditulis saat
 install-services). HP/tablet tetap membuka lewat browser di `http://<ip-pc>:8080`.
 
 Tombol tutup (X) menyembunyikan jendela ke **ikon tray**. Ikon tray juga menyala
-otomatis saat Windows login (shortcut `EmpalGentong.exe --tray` di Startup):
+otomatis saat Windows login (shortcut `MaremFlow.exe --tray` di Startup):
 
 - warna ikon: hijau = normal, kuning = database tidak tersambung, merah = web server mati
   (dicek tiap 5 detik); notifikasi Windows saat server mati atau pulih
@@ -180,7 +187,7 @@ egc-server restart-services
 Halaman **User & hak akses** di aplikasi mengatur nama, peran dan cabang,
 tetapi belum bisa membuat password. Untuk sementara pakai `egc-server akun`;
 username yang sama akan ditautkan ke baris user yang emailnya
-`username@empalgentong.local`.
+`username@maremflow.local`.
 
 ## Pembaruan
 

@@ -234,7 +234,7 @@
     render();
     try {
       const u = username.trim().toLowerCase();
-      const email = u.includes("@") ? u : u + "@empalgentong.local";
+      const email = u.includes("@") ? u : u + "@maremflow.local";
       simpanSesi(await token({ grant_type: "password" }, { email, password }));
       if (await muatAwal()) {
         S.layar = "pesan";

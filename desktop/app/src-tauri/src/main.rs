@@ -34,7 +34,7 @@ fn folder_data() -> PathBuf {
     })
 }
 
-/// Folder tempat EmpalGentong.exe ({app}\app).
+/// Folder tempat MaremFlow.exe ({app}\app).
 fn folder_exe() -> PathBuf {
     std::env::current_exe()
         .ok()

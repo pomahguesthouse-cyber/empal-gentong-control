@@ -19,6 +19,7 @@ const norm = (id: string) => (id.split("?")[0] ?? id).replace(/\\/g, "/");
 
 // Penyesuaian khusus versi Windows, tanpa mengubah file sumber Lovable:
 // - klien Supabase diarahkan ke server cabang lokal;
+// - domain login internal @maremflow.local (src/lib/auth.ts);
 // - halaman /cabang diganti "Data Cabang" (satu cabang, plus info server & backup);
 // - label menu "Manajemen cabang" diganti "Data cabang", plus menu "Kasir" dan "Pesanan masuk".
 function penyesuaianDesktop(): Plugin {
@@ -38,6 +39,17 @@ function penyesuaianDesktop(): Plugin {
           '@source "../src";',
           `@source "../src";\n@source ${JSON.stringify(here.replace(/\\/g, "/"))};`,
         );
+      }
+      if (p.endsWith("/src/lib/auth.ts")) {
+        // Domain login internal versi Windows (cloud tetap @empalgentong.local).
+        const src = fs.readFileSync(p, "utf8");
+        const baru = src.replace(
+          'DOMAIN_INTERNAL = "empalgentong.local"',
+          'DOMAIN_INTERNAL = "maremflow.local"',
+        );
+        if (baru === src)
+          this.error("[egc-desktop] DOMAIN_INTERNAL di src/lib/auth.ts tidak ditemukan");
+        return baru;
       }
       if (p.endsWith("/src/routes/cabang.tsx")) {
         this.addWatchFile(halamanDataCabang);
