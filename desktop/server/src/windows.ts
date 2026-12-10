@@ -50,6 +50,10 @@ export function installServices(opts: { lan: boolean }): void {
 
   // Folder data berisi password database: hanya SYSTEM, Administrators dan
   // NetworkService (akun service PostgreSQL, yang tidak boleh administrator).
+  // Izin eksplisit hanya di folder induk; isinya lalu di-reset agar mewarisi
+  // dari induk. (Dulu memakai /T: /inheritance:r mencabut izin warisan di tiap
+  // file, sedangkan grant (OI)(CI) tidak berlaku untuk file, sehingga file
+  // seperti pgdata\postgresql.conf tidak punya izin sama sekali.)
   run("icacls", [
     dataDir(),
     "/inheritance:r",
@@ -57,9 +61,9 @@ export function installServices(opts: { lan: boolean }): void {
     "*S-1-5-18:(OI)(CI)F",
     "*S-1-5-32-544:(OI)(CI)F",
     "*S-1-5-20:(OI)(CI)M",
-    "/T",
     "/Q",
   ]);
+  run("icacls", [path.join(dataDir(), "*"), "/reset", "/T", "/C", "/Q"]);
   run(pgBin("pg_ctl"), ["unregister", "-N", SVC_DB], { allowFail: true });
   run(pgBin("pg_ctl"), [
     "register",
