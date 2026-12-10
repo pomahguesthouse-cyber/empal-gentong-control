@@ -5,15 +5,13 @@ import fs from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 
-import { IS_WINDOWS, logDir, postgrestBin, postgrestConfPath, readConfig } from "./config";
+import { IS_WINDOWS, VERSION, logDir, postgrestBin, postgrestConfPath, readConfig } from "./config";
 import { createGateway } from "./gateway";
 import { backup, migrateCli, restore } from "./ops";
 import { spawn } from "./proc";
 import { akunDariCli, pgStart, pgStop, setup, writePostgrestConf } from "./setup";
 import { installServices, startServices, stopServices, uninstallServices, SVC_DB } from "./windows";
 import { run } from "./proc";
-
-const VERSION = "0.1.0";
 
 const BANTUAN = `egc-server ${VERSION} — server cabang Empal Gentong
 

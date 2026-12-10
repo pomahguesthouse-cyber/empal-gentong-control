@@ -2,8 +2,10 @@ import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
 import crypto from "node:crypto";
+import os from "node:os";
 
-import { webDir, type Config } from "./config";
+import { backupDir, VERSION, webDir, type Config } from "./config";
+import { backupAsync, daftarBackup } from "./ops";
 import { sign, verify } from "./jwt";
 
 const ACCESS_TTL = 60 * 60; // 1 jam
@@ -249,12 +251,89 @@ export function createGateway(cfg: Config) {
     sendJson(res, db ? 200 : 503, { ok: db, cabang: cfg.branchCode, nama: cfg.branchName });
   }
 
+  /** Peran pengguna dari token (lewat fungsi app_role di database), atau null. */
+  async function peran(req: http.IncomingMessage): Promise<string | null> {
+    const token = bearer(req);
+    const claims = token ? verify(token, cfg.jwtSecret) : null;
+    if (!token || !claims || claims.role !== "authenticated") return null;
+    try {
+      const r = await fetch(`${rest}/rpc/app_role`, {
+        method: "POST",
+        headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+        body: "{}",
+      });
+      if (!r.ok) return null;
+      const v = (await r.json()) as unknown;
+      return typeof v === "string" ? v : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /** Alamat IPv4 PC ini di jaringan lokal, untuk dibuka dari HP/tablet. */
+  function alamatLan(): string[] {
+    const hasil: string[] = [];
+    for (const daftar of Object.values(os.networkInterfaces())) {
+      for (const a of daftar ?? []) {
+        if (a.family === "IPv4" && !a.internal && !a.address.startsWith("169.254.")) {
+          hasil.push(`http://${a.address}:${cfg.port}`);
+        }
+      }
+    }
+    return hasil;
+  }
+
+  async function handleEgc(req: http.IncomingMessage, res: http.ServerResponse, url: URL) {
+    const p = url.pathname;
+    if (p === "/egc/health") return health(res);
+    const role = await peran(req);
+    if (!role) return sendJson(res, 401, { message: "Silakan masuk dulu" });
+    const bolehKelola = role === "owner" || role === "manager";
+
+    if (p === "/egc/info" && req.method === "GET") {
+      let db = false;
+      try {
+        db = (await fetch(`${rest}/`, { headers: { authorization: `Bearer ${serviceToken()}` } }))
+          .ok;
+      } catch {
+        db = false;
+      }
+      const backups = bolehKelola ? daftarBackup() : [];
+      return sendJson(res, 200, {
+        versi: VERSION,
+        branch_id: cfg.branchId,
+        branch_code: cfg.branchCode,
+        hostname: os.hostname(),
+        port: cfg.port,
+        alamat_lokal: `http://localhost:${cfg.port}`,
+        alamat_lan: alamatLan(),
+        database_ok: db,
+        backup_folder: bolehKelola ? backupDir() : null,
+        backup_terakhir: backups[0] ?? null,
+      });
+    }
+    if (!bolehKelola) return sendJson(res, 403, { message: "Hanya owner atau manager" });
+    if (p === "/egc/backups" && req.method === "GET") {
+      return sendJson(res, 200, daftarBackup());
+    }
+    if (p === "/egc/backup" && req.method === "POST") {
+      try {
+        const file = await backupAsync();
+        return sendJson(res, 200, { ok: true, file: path.basename(file) });
+      } catch (e) {
+        console.error(e);
+        return sendJson(res, 500, { message: "Backup gagal. Lihat log server." });
+      }
+    }
+    return sendJson(res, 404, { message: "Tidak ditemukan" });
+  }
+
   return http.createServer(async (req, res) => {
     const url = new URL(req.url ?? "/", "http://localhost");
     try {
       if (url.pathname.startsWith("/rest/v1")) return proxyRest(req, res, url);
       if (url.pathname.startsWith("/auth/v1")) return await handleAuth(req, res, url);
-      if (url.pathname === "/egc/health") return await health(res);
+      if (url.pathname.startsWith("/egc/")) return await handleEgc(req, res, url);
       if (req.method === "GET" || req.method === "HEAD") return serveStatic(req, res, url);
       sendJson(res, 405, { message: "Metode tidak didukung" });
     } catch (e) {

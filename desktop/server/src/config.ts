@@ -2,6 +2,8 @@ import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 
+export const VERSION = "0.2.0";
+
 export const IS_WINDOWS = process.platform === "win32";
 
 /** Folder instalasi: tempat egc-server.exe, pgsql\, postgrest\, web\, sql\. */
