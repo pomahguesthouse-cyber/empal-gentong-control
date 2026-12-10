@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <title>Empal Gentong</title>
+    <style>
+      html, body { height: 100%; margin: 0; }
+      body {
+        display: flex; align-items: center; justify-content: center;
+        background: #faf6f1; color: #3c2418;
+        font-family: "Segoe UI", system-ui, sans-serif;
+      }
+      .kotak { text-align: center; max-width: 420px; padding: 24px; }
+      .logo {
+        width: 64px; height: 64px; margin: 0 auto 16px; border-radius: 14px;
+        background: #e09628; color: #3c2418; font-weight: 700; font-size: 26px;
+        display: flex; align-items: center; justify-content: center;
+      }
+      h1 { font-size: 20px; margin: 0 0 8px; }
+      p { margin: 4px 0; color: #6b5a4e; font-size: 14px; line-height: 1.5; }
+      .putar {
+        width: 22px; height: 22px; margin: 18px auto 0; border-radius: 50%;
+        border: 3px solid #e7d8c8; border-top-color: #8a3b12; animation: p 0.9s linear infinite;
+      }
+      @keyframes p { to { transform: rotate(360deg); } }
+      .gagal .putar { display: none; }
+      #pesan2 { display: none; }
+      .gagal #pesan2 { display: block; }
+      button {
+        margin-top: 14px; padding: 8px 18px; border: 0; border-radius: 6px;
+        background: #8a3b12; color: #fff; font-size: 14px; cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="kotak" id="kotak">
+      <div class="logo">EG</div>
+      <h1>Empal Gentong</h1>
+      <p id="pesan">Menghubungkan ke server cabang...</p>
+      <div id="pesan2">
+        <p>Server cabang belum menyala. Bila baru menyalakan PC, tunggu sebentar.</p>
+        <p>Bila tetap tidak bisa, nyalakan ulang PC atau hubungi admin.</p>
+        <button onclick="location.reload()">Coba lagi</button>
+      </div>
+      <div class="putar"></div>
+    </div>
+    <script>
+      const port = window.__EGC_PORT__ || 8080;
+      const base = "http://localhost:" + port;
+      const mulai = Date.now();
+      async function cek() {
+        try {
+          // no-cors: halaman ini beda origin dengan server; cukup tahu server menjawab.
+          await fetch(base + "/egc/health", { cache: "no-store", mode: "no-cors" });
+          location.replace(base + "/");
+          return;
+        } catch (e) {}
+        if (Date.now() - mulai > 60000) {
+          document.getElementById("kotak").className = "kotak gagal";
+          document.getElementById("pesan").textContent = "Tidak bisa terhubung ke " + base;
+          return;
+        }
+        setTimeout(cek, 1500);
+      }
+      cek();
+    </script>
+  </body>
+</html>

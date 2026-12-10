@@ -1,0 +1,65 @@
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import type { Plugin } from "vite";
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const desktopClient = path.join(here, "supabase-client.ts");
+const halamanDataCabang = path.join(here, "data-cabang.tsx");
+
+// Mengganti klien Supabase bawaan Lovable dengan klien yang menunjuk ke server
+// cabang lokal (alamat yang sama dengan halaman yang sedang dibuka), tanpa
+// menyentuh file yang dibuat otomatis oleh Lovable.
+const norm = (id: string) => (id.split("?")[0] ?? id).replace(/\\/g, "/");
+
+// Penyesuaian khusus versi Windows, tanpa mengubah file sumber Lovable:
+// - klien Supabase diarahkan ke server cabang lokal;
+// - halaman /cabang diganti "Data Cabang" (satu cabang, plus info server & backup);
+// - label menu "Manajemen cabang" diganti "Data cabang".
+function penyesuaianDesktop(): Plugin {
+  return {
+    name: "egc-desktop-overrides",
+    enforce: "pre",
+    load(id) {
+      const p = norm(id);
+      if (p.endsWith("/src/integrations/supabase/client.ts")) {
+        return `export { supabase } from ${JSON.stringify(desktopClient.replace(/\\/g, "/"))};\n`;
+      }
+      if (p.endsWith("/src/styles.css") && !id.includes("?url")) {
+        // Tailwind hanya memindai src/; tambahkan folder halaman khusus desktop.
+        // (lewat load, karena plugin Tailwind memproses CSS sebelum transform kita)
+        const css = fs.readFileSync(p, "utf8");
+        return css.replace(
+          '@source "../src";',
+          `@source "../src";\n@source ${JSON.stringify(here.replace(/\\/g, "/"))};`,
+        );
+      }
+      if (p.endsWith("/src/routes/cabang.tsx")) {
+        this.addWatchFile(halamanDataCabang);
+        return fs.readFileSync(halamanDataCabang, "utf8");
+      }
+      return null;
+    },
+    transform(code, id) {
+      if (norm(id).endsWith("/src/components/layout/app-sidebar.tsx")) {
+        return code.replace(/"Manajemen cabang"/g, '"Data cabang"');
+      }
+      return null;
+    },
+  };
+}
+
+export function desktopConfig() {
+  return {
+    plugins: [penyesuaianDesktop()],
+    // Versi desktop dibangun sebagai SPA statis; disajikan oleh egc-server.
+    nitro: false as const,
+    tanstackStart: {
+      server: { entry: "server" },
+      spa: { enabled: true, prerender: { outputPath: "/index.html" } },
+    },
+    vite: {
+      build: { outDir: "dist-desktop" },
+    },
+  };
+}
