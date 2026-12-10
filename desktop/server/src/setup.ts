@@ -139,6 +139,8 @@ export function setup(o: SetupOptions): Config {
       `INSERT INTO public.branches (code, name) VALUES (:'kode', :'nama') RETURNING id`,
       { kode: cfg.branchCode, nama: cfg.branchName },
     );
+    // Meja contoh (Meja 1-10) supaya aplikasi waiter langsung bisa dipakai.
+    psql(cfg, `SELECT public.egc_isi_meja_contoh(:'cabang'::uuid)`, { cabang: cfg.branchId });
     buatAkun(cfg, {
       username: o.ownerUser,
       password: o.ownerPassword,

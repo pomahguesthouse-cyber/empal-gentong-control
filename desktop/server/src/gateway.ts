@@ -4,7 +4,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import os from "node:os";
 
-import { backupDir, VERSION, webDir, type Config } from "./config";
+import { backupDir, VERSION, waiterDir, webDir, type Config } from "./config";
 import { backupAsync, daftarBackup } from "./ops";
 import { sign, verify } from "./jwt";
 
@@ -213,10 +213,16 @@ export function createGateway(cfg: Config) {
   }
 
   function serveStatic(req: http.IncomingMessage, res: http.ServerResponse, url: URL) {
-    const root = path.resolve(webDir());
+    // Aplikasi waiter (HP/tablet) ada di folder terpisah dan disajikan di /waiter/.
+    if (url.pathname === "/waiter") {
+      res.writeHead(302, { location: "/waiter/" + url.search }).end();
+      return;
+    }
+    const waiter = url.pathname.startsWith("/waiter/");
+    const root = path.resolve(waiter ? waiterDir() : webDir());
     let rel: string;
     try {
-      rel = decodeURIComponent(url.pathname);
+      rel = decodeURIComponent(waiter ? url.pathname.slice("/waiter".length) : url.pathname);
     } catch {
       rel = "/";
     }
@@ -230,7 +236,7 @@ export function createGateway(cfg: Config) {
     }
     if (!stat) return sendJson(res, 404, { message: "Tampilan aplikasi tidak ditemukan" });
     const ext = path.extname(file).toLowerCase();
-    const immutable = rel.startsWith("/assets/");
+    const immutable = !waiter && rel.startsWith("/assets/");
     res.writeHead(200, {
       "content-type": MIME[ext] ?? "application/octet-stream",
       "content-length": stat.size,
