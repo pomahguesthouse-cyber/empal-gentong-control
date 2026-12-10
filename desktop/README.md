@@ -46,6 +46,15 @@ egc-server akun --username waiter1 --password rahasia123 --nama "Waiter Satu" --
 
 Cabang baru otomatis diberi meja contoh "Meja 1" sampai "Meja 10" (bila belum punya meja).
 
+## Pesanan Masuk
+
+Menu **Pesanan masuk** di sidebar aplikasi cabang (atau langsung
+`http://<ip-pc>:8080/pesanan`) membuka papan semua pesanan berstatus `open`
+per meja/bungkus: isi pesanan, catatan, item `TAMBAHAN` ditandai, lama menunggu,
+dan total. Diperbarui otomatis tiap 5 detik dengan bunyi saat ada pesanan baru
+atau tambahan. Hanya baca; bisa dibuka owner, manager, kasir, dapur, waiter.
+Kodenya di `pesanan/` (HTML + JS biasa), memakai sesi login aplikasi cabang.
+
 ## Aplikasi jendela (Tauri)
 
 Shortcut "Empal Gentong" di Start menu dan desktop membuka `app\EmpalGentong.exe`:
@@ -72,6 +81,7 @@ perlu Rust atau Visual Studio. Jalankan ulang skrip itu bila `app/` diubah.
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | `server/`    | Kode `egc-server`                                                                                                                          |
 | `waiter/`    | Aplikasi waiter untuk HP/tablet (disajikan di `/waiter/`)                                                                                  |
+| `pesanan/`   | Papan Pesanan Masuk (disajikan di `/pesanan/`)                                                                                             |
 | `sql/`       | Skema database lokal. `000_platform.sql` = pengganti Supabase (role, `auth.uid()`, login). `001_schema.sql` = salinan skema Lovable Cloud. |
 | `web/`       | Konfigurasi build desktop: klien Supabase diarahkan ke server lokal                                                                        |
 | `installer/` | Script Inno Setup                                                                                                                          |

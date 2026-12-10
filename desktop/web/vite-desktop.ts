@@ -15,7 +15,7 @@ const norm = (id: string) => (id.split("?")[0] ?? id).replace(/\\/g, "/");
 // Penyesuaian khusus versi Windows, tanpa mengubah file sumber Lovable:
 // - klien Supabase diarahkan ke server cabang lokal;
 // - halaman /cabang diganti "Data Cabang" (satu cabang, plus info server & backup);
-// - label menu "Manajemen cabang" diganti "Data cabang".
+// - label menu "Manajemen cabang" diganti "Data cabang", plus menu "Pesanan masuk".
 function penyesuaianDesktop(): Plugin {
   return {
     name: "egc-desktop-overrides",
@@ -42,11 +42,36 @@ function penyesuaianDesktop(): Plugin {
     },
     transform(code, id) {
       if (norm(id).endsWith("/src/components/layout/app-sidebar.tsx")) {
-        return code.replace(/"Manajemen cabang"/g, '"Data cabang"');
+        return tambahMenuPesanan(code.replace(/"Manajemen cabang"/g, '"Data cabang"'));
       }
       return null;
     },
   };
+}
+
+// Menu "Pesanan masuk" (papan pesanan open, halaman /pesanan/ di egc-server).
+// Halaman itu di luar SPA, jadi tautannya memuat ulang dokumen.
+function tambahMenuPesanan(code: string): string {
+  const ganti: [string | RegExp, string][] = [
+    [
+      '{ title: "Dashboard", url: "/", icon: LayoutDashboard }',
+      '{ title: "Dashboard", url: "/", icon: LayoutDashboard },\n      { title: "Pesanan masuk", url: "/pesanan/", icon: ClipboardList }',
+    ],
+    [
+      '  ShieldAlert,\n} from "lucide-react";',
+      '  ShieldAlert,\n  ClipboardList,\n} from "lucide-react";',
+    ],
+    ["diizinkan.includes(i.url)", '(i.url === "/pesanan/" || diizinkan.includes(i.url))'],
+    ["<Link to={item.url}", '<Link to={item.url} reloadDocument={item.url === "/pesanan/"}'],
+  ];
+  for (const [dari, ke] of ganti) {
+    if (!code.includes(dari as string)) {
+      console.warn(`[egc-desktop] menu Pesanan masuk: pola tidak ditemukan: ${dari}`);
+      return code;
+    }
+    code = code.replace(dari, ke);
+  }
+  return code;
 }
 
 export function desktopConfig() {

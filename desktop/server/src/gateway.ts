@@ -4,7 +4,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import os from "node:os";
 
-import { backupDir, VERSION, waiterDir, webDir, type Config } from "./config";
+import { backupDir, pesananDir, VERSION, waiterDir, webDir, type Config } from "./config";
 import { backupAsync, daftarBackup } from "./ops";
 import { sign, verify } from "./jwt";
 
@@ -213,16 +213,19 @@ export function createGateway(cfg: Config) {
   }
 
   function serveStatic(req: http.IncomingMessage, res: http.ServerResponse, url: URL) {
-    // Aplikasi waiter (HP/tablet) ada di folder terpisah dan disajikan di /waiter/.
-    if (url.pathname === "/waiter") {
-      res.writeHead(302, { location: "/waiter/" + url.search }).end();
+    // Aplikasi waiter (HP/tablet) dan papan Pesanan Masuk ada di folder terpisah,
+    // disajikan di /waiter/ dan /pesanan/ (HTML + JS biasa, tanpa build).
+    const terpisah: Record<string, () => string> = { waiter: waiterDir, pesanan: pesananDir };
+    const segmen = url.pathname.split("/")[1] ?? "";
+    if (terpisah[segmen] && url.pathname === `/${segmen}`) {
+      res.writeHead(302, { location: `/${segmen}/` + url.search }).end();
       return;
     }
-    const waiter = url.pathname.startsWith("/waiter/");
-    const root = path.resolve(waiter ? waiterDir() : webDir());
+    const waiter = !!terpisah[segmen] && url.pathname.startsWith(`/${segmen}/`);
+    const root = path.resolve(waiter ? terpisah[segmen]!() : webDir());
     let rel: string;
     try {
-      rel = decodeURIComponent(waiter ? url.pathname.slice("/waiter".length) : url.pathname);
+      rel = decodeURIComponent(waiter ? url.pathname.slice(segmen.length + 1) : url.pathname);
     } catch {
       rel = "/";
     }
