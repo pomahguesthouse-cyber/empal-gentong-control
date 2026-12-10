@@ -1,4 +1,4 @@
-// Aplikasi jendela Empal Gentong (Windows).
+// Aplikasi jendela MAREM FLOW (Windows).
 // - Membuka aplikasi web dari server cabang lokal (egc-server) di jendela sendiri
 //   memakai WebView2 bawaan Windows.
 // - Ikon di tray Windows menampilkan status server (hijau/kuning/merah), memberi
@@ -182,12 +182,15 @@ fn main() {
         .setup(move |app| {
             // Halaman awal lokal menunggu server siap, lalu berpindah ke aplikasi.
             let w = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
-                .title("Empal Gentong")
+                .title("MAREM FLOW")
                 .inner_size(1366.0, 820.0)
                 .min_inner_size(1024.0, 640.0)
                 .maximized(true)
                 .visible(!mode_tray)
-                .initialization_script(&format!("window.__EGC_PORT__ = {port};"))
+                .initialization_script(&format!(
+                    "window.__EGC_PORT__ = {port}; window.__EGC_VERSI__ = \"{}\";",
+                    env!("CARGO_PKG_VERSION")
+                ))
                 .build()?;
             // Tombol tutup (X) menyembunyikan jendela ke tray; keluar lewat menu tray.
             let w2 = w.clone();
@@ -199,7 +202,7 @@ fn main() {
             });
 
             let m_status = MenuItem::with_id(app, "status", "Server: memeriksa...", false, None::<&str>)?;
-            let m_buka = MenuItem::with_id(app, "buka", "Buka Empal Gentong", true, None::<&str>)?;
+            let m_buka = MenuItem::with_id(app, "buka", "Buka MAREM FLOW", true, None::<&str>)?;
             let m_alamat = MenuItem::with_id(app, "alamat", "Alamat HP/tablet: mencari...", true, None::<&str>)?;
             let m_backup = MenuItem::with_id(app, "backup", "Backup sekarang", true, None::<&str>)?;
             let m_f_backup = MenuItem::with_id(app, "folder_backup", "Buka folder backup", true, None::<&str>)?;
@@ -226,7 +229,7 @@ fn main() {
             let alamat_menu = alamat.clone();
             let tray = TrayIconBuilder::with_id("egc")
                 .icon(Image::from_bytes(IKON_KUNING)?)
-                .tooltip("Empal Gentong - memeriksa server...")
+                .tooltip("MAREM FLOW - memeriksa server...")
                 .menu(&menu)
                 .show_menu_on_left_click(false)
                 .on_menu_event(move |app, ev| match ev.id().as_ref() {
@@ -293,9 +296,9 @@ fn main() {
                     let siap = tampil == Status::Mulai || ulang >= 2;
                     if siap && s != tampil {
                         let (ikon, teks, tip) = match s {
-                            Status::Normal => (&ikon_hijau, "Server: berjalan normal", "Empal Gentong - server berjalan normal"),
-                            Status::DatabaseMati => (&ikon_kuning, "Server: database tidak tersambung", "Empal Gentong - database tidak tersambung"),
-                            _ => (&ikon_merah, "Server: web server mati", "Empal Gentong - server mati"),
+                            Status::Normal => (&ikon_hijau, "Server: berjalan normal", "MAREM FLOW - server berjalan normal"),
+                            Status::DatabaseMati => (&ikon_kuning, "Server: database tidak tersambung", "MAREM FLOW - database tidak tersambung"),
+                            _ => (&ikon_merah, "Server: web server mati", "MAREM FLOW - server mati"),
                         };
                         if let Some(t) = app_h.tray_by_id("egc") {
                             if let Some(i) = ikon.clone() {
@@ -306,17 +309,17 @@ fn main() {
                         let _ = m_status.set_text(teks);
                         match s {
                             Status::Normal if pernah_normal => {
-                                beri_tahu(&app_h, "Server kembali normal", "Aplikasi Empal Gentong bisa dipakai lagi.")
+                                beri_tahu(&app_h, "Server kembali normal", "Aplikasi MAREM FLOW bisa dipakai lagi.")
                             }
                             Status::DatabaseMati if pernah_normal || tampil != Status::Mulai => beri_tahu(
                                 &app_h,
                                 "Database tidak tersambung",
-                                "Klik kanan ikon Empal Gentong di tray, pilih \"Nyalakan ulang server\".",
+                                "Klik kanan ikon MAREM FLOW di tray, pilih \"Nyalakan ulang server\".",
                             ),
                             Status::ServerMati if pernah_normal || tampil != Status::Mulai => beri_tahu(
                                 &app_h,
                                 "Server mati",
-                                "Klik kanan ikon Empal Gentong di tray, pilih \"Nyalakan ulang server\".",
+                                "Klik kanan ikon MAREM FLOW di tray, pilih \"Nyalakan ulang server\".",
                             ),
                             _ => {}
                         }

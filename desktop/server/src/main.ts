@@ -1,4 +1,4 @@
-// egc-server: server cabang lokal Empal Gentong.
+// egc-server: server cabang lokal MAREM FLOW.
 // Menyajikan tampilan web, menangani login, dan meneruskan permintaan data ke
 // PostgREST (yang dijalankan sebagai proses anak) di atas PostgreSQL lokal.
 import fs from "node:fs";
@@ -21,7 +21,7 @@ import {
 } from "./windows";
 import { run } from "./proc";
 
-const BANTUAN = `egc-server ${VERSION} — server cabang Empal Gentong
+const BANTUAN = `egc-server ${VERSION} — server cabang MAREM FLOW
 
 Perintah:
   serve [--with-db]            Jalankan server (default). --with-db ikut menyalakan PostgreSQL.
@@ -69,7 +69,7 @@ async function serve(withDb: boolean) {
 
   const server = createGateway(cfg);
   server.listen(cfg.port, "0.0.0.0", () => {
-    console.log(`Empal Gentong ${cfg.branchName} siap di http://localhost:${cfg.port}`);
+    console.log(`MAREM FLOW ${cfg.branchName} siap di http://localhost:${cfg.port}`);
   });
 
   const shutdown = () => {

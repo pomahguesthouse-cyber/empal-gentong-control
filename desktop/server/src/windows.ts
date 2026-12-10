@@ -6,6 +6,8 @@ import path from "node:path";
 import { appDir, dataDir, IS_WINDOWS, logDir, pgBin, pgDataDir, readConfig } from "./config";
 import { run } from "./proc";
 
+// Nama internal sengaja tetap "EmpalGentong..." supaya instalasi lama bisa di-upgrade
+// (service, jadwal backup dan aturan firewall dikenali dari nama ini).
 export const SVC_DB = "EmpalGentongDB";
 export const SVC_APP = "EmpalGentongServer";
 const TASK_BACKUP = "Empal Gentong Backup Harian";
@@ -22,8 +24,8 @@ function winswXml(): string {
   const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   return `<service>
   <id>${SVC_APP}</id>
-  <name>Empal Gentong - Server Cabang</name>
-  <description>Web server, login dan API data aplikasi Empal Gentong (server cabang lokal).</description>
+  <name>MAREM FLOW - Server Cabang</name>
+  <description>Web server, login dan API data aplikasi MAREM FLOW (server cabang lokal).</description>
   <executable>${esc(exe)}</executable>
   <arguments>serve</arguments>
   <workingdirectory>${esc(appDir())}</workingdirectory>
@@ -89,13 +91,9 @@ export function installServices(opts: { lan: boolean }): void {
     "auto",
     "-w",
   ]);
-  run(
-    "sc.exe",
-    ["description", SVC_DB, "Database PostgreSQL untuk Empal Gentong (server cabang)"],
-    {
-      allowFail: true,
-    },
-  );
+  run("sc.exe", ["description", SVC_DB, "Database PostgreSQL untuk MAREM FLOW (server cabang)"], {
+    allowFail: true,
+  });
   run("sc.exe", ["failure", SVC_DB, "reset=", "3600", "actions=", "restart/5000/restart/20000"], {
     allowFail: true,
   });

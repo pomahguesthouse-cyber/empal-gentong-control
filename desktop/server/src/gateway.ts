@@ -261,7 +261,12 @@ export function createGateway(cfg: Config) {
     } catch {
       db = false;
     }
-    sendJson(res, db ? 200 : 503, { ok: db, cabang: cfg.branchCode, nama: cfg.branchName });
+    sendJson(res, db ? 200 : 503, {
+      ok: db,
+      cabang: cfg.branchCode,
+      nama: cfg.branchName,
+      versi: VERSION,
+    });
   }
 
   /** Peran pengguna dari token (lewat fungsi app_role di database), atau null. */

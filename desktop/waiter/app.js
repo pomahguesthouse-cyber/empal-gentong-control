@@ -1,8 +1,23 @@
-// Aplikasi waiter Empal Gentong (HP/tablet).
+// Aplikasi waiter MAREM FLOW (HP/tablet).
 // Disajikan egc-server di /waiter/, memakai login dan API data server cabang
 // yang sama (/auth/v1, /rest/v1). Tanpa build: JavaScript biasa.
 (() => {
   "use strict";
+
+  // Versi aplikasi (dari server cabang) ditampilkan di bawah logo MAREM FLOW.
+  let VERSI = "";
+  fetch("/egc/health")
+    .then((r) => r.json())
+    .then((j) => {
+      VERSI = j.versi || "";
+      document.querySelectorAll("[data-versi]").forEach((e) => {
+        e.textContent = VERSI ? "Versi " + VERSI : "";
+      });
+    })
+    .catch(() => {});
+  const vLogo = () =>
+    `<img class="logo-marem" src="/waiter/logo.png" alt="MAREM FLOW" />
+      <div class="versi" data-versi>${VERSI ? "Versi " + VERSI : ""}</div>`;
 
   const KUNCI = "egc-local";
   const SIMPAN = "egc-waiter-sesi";
@@ -341,9 +356,9 @@
 
   function vLogin() {
     return `<div class="login">
-      <img src="icon.png" alt="" />
+      ${vLogo()}
       <h1>Waiter</h1>
-      <p>Empal Gentong · masuk dengan akun waiter</p>
+      <p>Masuk dengan akun waiter</p>
       <form data-form="login">
         <input class="input" name="u" value="${esc(S.loginU)}" placeholder="Username" autocomplete="username" autocapitalize="none" required />
         <input class="input" name="p" type="password" placeholder="Password" autocomplete="current-password" required />

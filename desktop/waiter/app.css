@@ -433,6 +433,20 @@ button {
   margin: 0 auto 10px;
   border-radius: 20px;
 }
+.login .logo-marem {
+  width: 200px;
+  height: auto;
+  border-radius: 18px;
+  margin-bottom: 4px;
+}
+.login .versi {
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--utama);
+  margin: 0 0 14px;
+  min-height: 1.2em;
+}
 .login h1 {
   text-align: center;
   margin: 0 0 4px;

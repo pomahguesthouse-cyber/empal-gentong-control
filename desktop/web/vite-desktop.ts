@@ -6,6 +6,11 @@ import type { Plugin } from "vite";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const desktopClient = path.join(here, "supabase-client.ts");
 const halamanDataCabang = path.join(here, "data-cabang.tsx");
+// Versi aplikasi = versi server cabang (satu sumber: desktop/server/src/config.ts).
+const versiApp =
+  /VERSION = "([^"]+)"/.exec(
+    fs.readFileSync(path.join(here, "..", "server", "src", "config.ts"), "utf8"),
+  )?.[1] ?? "";
 
 // Mengganti klien Supabase bawaan Lovable dengan klien yang menunjuk ke server
 // cabang lokal (alamat yang sama dengan halaman yang sedang dibuka), tanpa
@@ -94,6 +99,7 @@ export function desktopConfig() {
     },
     vite: {
       build: { outDir: "dist-desktop" },
+      define: { "import.meta.env.VITE_APP_VERSION": JSON.stringify(versiApp) },
     },
   };
 }

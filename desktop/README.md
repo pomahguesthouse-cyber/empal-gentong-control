@@ -1,4 +1,17 @@
-# Empal Gentong — Server Cabang (Windows)
+# MAREM FLOW — Server Cabang (Windows)
+
+> Nama aplikasi: **MAREM FLOW** (sebelumnya "Empal Gentong"). Nama internal sengaja
+> tetap: folder `C:\Program Files\EmpalGentong` dan `C:\ProgramData\EmpalGentong`,
+> `EmpalGentong.exe`, service `EmpalGentongDB`/`EmpalGentongServer`, jadwal
+> "Empal Gentong Backup Harian", aturan firewall, AppId installer, database `egc`,
+> `egc-server`, dan domain login `@empalgentong.local`. Dengan begitu instalasi lama
+> ter-upgrade di tempat tanpa kehilangan data atau akun.
+>
+> Versi aplikasi (tampil di bawah logo) diambil dari `VERSION` di
+> `server/src/config.ts`; samakan juga `version` di `app/src-tauri/Cargo.toml` dan
+> `tauri.conf.json` saat membangun ulang aplikasi jendela. Logo: `waiter/logo.png`,
+> `waiter/icon.png`, `../public/logo-marem.png`, `../public/icon-marem.png`,
+> ikon aplikasi/tray di `app/src-tauri/icons/`, ikon dan gambar installer di `installer/`.
 
 Versi aplikasi yang berjalan **di PC cabang sendiri**, tanpa internet. Satu
 installer `.exe` memasang database, web server, dan tampilan aplikasi yang
@@ -89,7 +102,7 @@ egc-server akun --username kasir1 --password rahasia123 --nama "Kasir Satu" --pe
 
 ## Aplikasi jendela (Tauri)
 
-Shortcut "Empal Gentong" di Start menu dan desktop membuka `app\EmpalGentong.exe`:
+Shortcut "MAREM FLOW" di Start menu dan desktop membuka `app\EmpalGentong.exe`:
 jendela sendiri (WebView2 bawaan Windows, tanpa address bar) yang menampilkan
 aplikasi dari server lokal. Port dibaca dari `app\port.txt` (ditulis saat
 install-services). HP/tablet tetap membuka lewat browser di `http://<ip-pc>:8080`.
@@ -137,7 +150,7 @@ menghasilkan `dist-desktop/client`.
 
 ## Memasang di cabang
 
-1. Jalankan `EmpalGentong-ServerCabang-Setup-x.y.z.exe` sebagai administrator.
+1. Jalankan `MaremFlow-ServerCabang-Setup-x.y.z.exe` sebagai administrator.
 2. Isi kode & nama cabang, akun owner, dan port (default 8080).
 3. Centang "Izinkan PC/tablet lain..." bila aplikasi dibuka dari perangkat lain di WiFi cabang.
 4. Buka **http://localhost:8080** (atau `http://<nama-pc>:8080` dari perangkat lain).

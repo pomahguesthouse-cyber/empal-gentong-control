@@ -1,4 +1,6 @@
-; Installer server cabang Empal Gentong (Windows 10/11 64-bit).
+; Installer server cabang MAREM FLOW (Windows 10/11 64-bit).
+; Nama internal (AppId, folder EmpalGentong, EmpalGentong.exe, service EmpalGentong*)
+; sengaja tidak diganti supaya instalasi lama ter-upgrade di tempat.
 ; Dibangun oleh desktop/scripts/build-windows.ps1:
 ;   ISCC /DAppVersion=0.1.0 /DStageDir=desktop\build\stage desktop\installer\empal-gentong.iss
 
@@ -9,22 +11,27 @@
   #define StageDir "..\build\stage"
 #endif
 
-#define AppName "Empal Gentong Server Cabang"
+#define AppName "MAREM FLOW Server Cabang"
 #define DataDir "{commonappdata}\EmpalGentong"
 
 [Setup]
 AppId={{6E3B2C1A-4F7D-4E8B-9C2A-3D5F0E6A7B21}
 AppName={#AppName}
 AppVersion={#AppVersion}
-AppPublisher=Empal Gentong
+AppPublisher=MAREM FLOW
 DefaultDirName={autopf}\EmpalGentong
-DefaultGroupName=Empal Gentong
+DefaultGroupName=MAREM FLOW
+UsePreviousGroup=no
 DisableProgramGroupPage=yes
 PrivilegesRequired=admin
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0
-OutputBaseFilename=EmpalGentong-ServerCabang-Setup-{#AppVersion}
+OutputBaseFilename=MaremFlow-ServerCabang-Setup-{#AppVersion}
+SetupIconFile=marem.ico
+WizardImageFile=wizard-besar.bmp
+WizardSmallImageFile=wizard-kecil.bmp
+UninstallDisplayIcon={app}\app\EmpalGentong.exe
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
@@ -45,30 +52,37 @@ Name: "desktopicon"; Description: "Buat ikon di desktop"
 [Files]
 Source: "{#StageDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
+[InstallDelete]
+; Shortcut lama bernama "Empal Gentong" (sebelum ganti nama ke MAREM FLOW).
+Type: filesandordirs; Name: "{commonprograms}\Empal Gentong"
+Type: files; Name: "{autodesktop}\Empal Gentong.lnk"
+Type: files; Name: "{commonstartup}\Empal Gentong (ikon tray).lnk"
+Type: files; Name: "{app}\Buka Empal Gentong.url"
+
 [INI]
-Filename: "{app}\Buka Empal Gentong.url"; Section: "InternetShortcut"; Key: "URL"; String: "http://localhost:{code:GetPort}/"
+Filename: "{app}\Buka MAREM FLOW.url"; Section: "InternetShortcut"; Key: "URL"; String: "http://localhost:{code:GetPort}/"
 
 [Icons]
 ; Aplikasi jendela sendiri (Tauri + WebView2). Shortcut browser tetap ada sebagai cadangan.
-Name: "{group}\Empal Gentong"; Filename: "{app}\app\EmpalGentong.exe"; WorkingDir: "{app}\app"
-Name: "{group}\Buka di browser"; Filename: "{app}\Buka Empal Gentong.url"
+Name: "{group}\MAREM FLOW"; Filename: "{app}\app\EmpalGentong.exe"; WorkingDir: "{app}\app"
+Name: "{group}\Buka di browser"; Filename: "{app}\Buka MAREM FLOW.url"
 Name: "{group}\Folder backup"; Filename: "{#DataDir}\backups"
-Name: "{autodesktop}\Empal Gentong"; Filename: "{app}\app\EmpalGentong.exe"; WorkingDir: "{app}\app"; Tasks: desktopicon
+Name: "{autodesktop}\MAREM FLOW"; Filename: "{app}\app\EmpalGentong.exe"; WorkingDir: "{app}\app"; Tasks: desktopicon
 ; Ikon tray (status server, backup, dll.) menyala otomatis saat pengguna Windows login.
-Name: "{commonstartup}\Empal Gentong (ikon tray)"; Filename: "{app}\app\EmpalGentong.exe"; Parameters: "--tray"; WorkingDir: "{app}\app"; Check: AdaWebView2
+Name: "{commonstartup}\MAREM FLOW (ikon tray)"; Filename: "{app}\app\EmpalGentong.exe"; Parameters: "--tray"; WorkingDir: "{app}\app"; Check: AdaWebView2
 
 [Run]
 ; Nyalakan ikon tray langsung (tanpa menunggu login berikutnya), sebagai pengguna yang login.
 Filename: "{app}\app\EmpalGentong.exe"; Parameters: "--tray"; WorkingDir: "{app}\app"; Flags: nowait runasoriginaluser; Check: AdaWebView2
 Filename: "{app}\app\EmpalGentong.exe"; WorkingDir: "{app}\app"; Description: "Buka aplikasi sekarang"; Flags: postinstall nowait skipifsilent runasoriginaluser; Check: AdaWebView2
-Filename: "{app}\Buka Empal Gentong.url"; Description: "Buka aplikasi di browser"; Flags: postinstall shellexec nowait skipifsilent runasoriginaluser; Check: not AdaWebView2
+Filename: "{app}\Buka MAREM FLOW.url"; Description: "Buka aplikasi di browser"; Flags: postinstall shellexec nowait skipifsilent runasoriginaluser; Check: not AdaWebView2
 
 [UninstallRun]
 Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM EmpalGentong.exe"; Flags: runhidden waituntilterminated; RunOnceId: "TutupAplikasi"
 Filename: "{app}\egc-server.exe"; Parameters: "uninstall-services"; Flags: runhidden waituntilterminated; RunOnceId: "UninstallServices"
 
 [UninstallDelete]
-Type: files; Name: "{app}\Buka Empal Gentong.url"
+Type: files; Name: "{app}\Buka MAREM FLOW.url"
 Type: files; Name: "{app}\winsw\EmpalGentongServer.xml"
 
 [Code]

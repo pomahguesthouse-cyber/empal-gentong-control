@@ -1,4 +1,4 @@
-# Membangun installer Windows server cabang Empal Gentong.
+# Membangun installer Windows server cabang MAREM FLOW.
 # Dijalankan di Windows (GitHub Actions windows-latest atau PC developer)
 # dari folder root repo:  pwsh desktop/scripts/build-windows.ps1
 #

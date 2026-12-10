@@ -7,6 +7,21 @@
 (() => {
   "use strict";
 
+  // Versi aplikasi (dari server cabang) ditampilkan di bawah logo MAREM FLOW.
+  let VERSI = "";
+  fetch("/egc/health")
+    .then((r) => r.json())
+    .then((j) => {
+      VERSI = j.versi || "";
+      document.querySelectorAll("[data-versi]").forEach((e) => {
+        e.textContent = VERSI ? "Versi " + VERSI : "";
+      });
+    })
+    .catch(() => {});
+  const vLogo = () =>
+    `<img class="logo-marem" src="/waiter/logo.png" alt="MAREM FLOW" />
+      <div class="versi" data-versi>${VERSI ? "Versi " + VERSI : ""}</div>`;
+
   const KUNCI = "egc-local";
   const SESI_APP = "egc-lokal-auth";
   const PERAN_BOLEH = ["owner", "manager", "kasir"];
@@ -267,9 +282,9 @@
   // ---------- Tampilan ----------
   function vLogin() {
     return `<div class="login">
-      <img src="/waiter/icon.png" alt="" />
+      ${vLogo()}
       <h1>Kasir</h1>
-      <p>Empal Gentong · masuk dengan akun kasir</p>
+      <p>Masuk dengan akun kasir</p>
       <form data-form="login">
         <input class="input" name="u" placeholder="Username" autocomplete="username" autocapitalize="none" required />
         <input class="input" name="p" type="password" placeholder="Password" autocomplete="current-password" required />

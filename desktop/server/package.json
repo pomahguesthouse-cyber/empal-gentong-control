@@ -2,7 +2,7 @@
   "name": "egc-server",
   "private": true,
   "type": "module",
-  "description": "Server cabang lokal Empal Gentong (Windows)",
+  "description": "Server cabang lokal MAREM FLOW (Windows)",
   "scripts": {
     "build:win": "bun build src/main.ts --compile --target=bun-windows-x64 --outfile dist/egc-server.exe",
     "build:linux": "bun build src/main.ts --compile --outfile dist/egc-server"
