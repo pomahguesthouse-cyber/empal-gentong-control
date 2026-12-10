@@ -29,7 +29,7 @@ Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
 UninstallDisplayName={#AppName}
-CloseApplications=yes
+CloseApplications=force
 CloseApplicationsFilter=EmpalGentong.exe
 RestartApplications=no
 SetupLogging=yes
@@ -54,12 +54,17 @@ Name: "{group}\Empal Gentong"; Filename: "{app}\app\EmpalGentong.exe"; WorkingDi
 Name: "{group}\Buka di browser"; Filename: "{app}\Buka Empal Gentong.url"
 Name: "{group}\Folder backup"; Filename: "{#DataDir}\backups"
 Name: "{autodesktop}\Empal Gentong"; Filename: "{app}\app\EmpalGentong.exe"; WorkingDir: "{app}\app"; Tasks: desktopicon
+; Ikon tray (status server, backup, dll.) menyala otomatis saat pengguna Windows login.
+Name: "{commonstartup}\Empal Gentong (ikon tray)"; Filename: "{app}\app\EmpalGentong.exe"; Parameters: "--tray"; WorkingDir: "{app}\app"; Check: AdaWebView2
 
 [Run]
-Filename: "{app}\app\EmpalGentong.exe"; WorkingDir: "{app}\app"; Description: "Buka aplikasi sekarang"; Flags: postinstall nowait skipifsilent; Check: AdaWebView2
-Filename: "{app}\Buka Empal Gentong.url"; Description: "Buka aplikasi di browser"; Flags: postinstall shellexec nowait skipifsilent; Check: not AdaWebView2
+; Nyalakan ikon tray langsung (tanpa menunggu login berikutnya), sebagai pengguna yang login.
+Filename: "{app}\app\EmpalGentong.exe"; Parameters: "--tray"; WorkingDir: "{app}\app"; Flags: nowait runasoriginaluser; Check: AdaWebView2
+Filename: "{app}\app\EmpalGentong.exe"; WorkingDir: "{app}\app"; Description: "Buka aplikasi sekarang"; Flags: postinstall nowait skipifsilent runasoriginaluser; Check: AdaWebView2
+Filename: "{app}\Buka Empal Gentong.url"; Description: "Buka aplikasi di browser"; Flags: postinstall shellexec nowait skipifsilent runasoriginaluser; Check: not AdaWebView2
 
 [UninstallRun]
+Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM EmpalGentong.exe"; Flags: runhidden waituntilterminated; RunOnceId: "TutupAplikasi"
 Filename: "{app}\egc-server.exe"; Parameters: "uninstall-services"; Flags: runhidden waituntilterminated; RunOnceId: "UninstallServices"
 
 [UninstallDelete]
@@ -211,6 +216,9 @@ var
   PidFile: String;
 begin
   Result := '';
+  { Tutup aplikasi jendela/ikon tray (tombol X-nya hanya menyembunyikan ke tray). }
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM EmpalGentong.exe', '', SW_HIDE, ewWaitUntilTerminated, Kode);
+  Log('taskkill EmpalGentong.exe: kode ' + IntToStr(Kode));
   { Pembaruan: hentikan service lama supaya file bisa ditimpa. }
   if SudahTerpasang() and FileExists(ExpandConstant('{app}\egc-server.exe')) then begin
     Exec(ExpandConstant('{app}\egc-server.exe'), 'stop-services', '', SW_HIDE, ewWaitUntilTerminated, Kode);
@@ -265,5 +273,7 @@ begin
     end;
   end;
 
-  JalankanServer('install-services' + LanFlag, 'Memasang service Windows');
+  { install-services juga menyalakan database dan web server, lalu menunggu
+    sampai /egc/health sehat; bila tidak, muncul pesan dengan lokasi log. }
+  JalankanServer('install-services' + LanFlag, 'Memasang dan menyalakan service (database & web server)');
 end;

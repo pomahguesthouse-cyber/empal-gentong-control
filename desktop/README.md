@@ -23,8 +23,17 @@ egc-server.exe  (service "EmpalGentongServer")
 
 Shortcut "Empal Gentong" di Start menu dan desktop membuka `app\EmpalGentong.exe`:
 jendela sendiri (WebView2 bawaan Windows, tanpa address bar) yang menampilkan
-aplikasi dari server lokal. Port dibaca dari `config.json`. HP/tablet tetap
-membuka lewat browser di `http://<nama-pc>:8080`.
+aplikasi dari server lokal. Port dibaca dari `app\port.txt` (ditulis saat
+install-services). HP/tablet tetap membuka lewat browser di `http://<ip-pc>:8080`.
+
+Tombol tutup (X) menyembunyikan jendela ke **ikon tray**. Ikon tray juga menyala
+otomatis saat Windows login (shortcut `EmpalGentong.exe --tray` di Startup):
+
+- warna ikon: hijau = normal, kuning = database tidak tersambung, merah = web server mati
+  (dicek tiap 5 detik); notifikasi Windows saat server mati atau pulih
+- klik ikon: buka aplikasi; klik kanan: menu
+- menu: alamat HP/tablet (klik untuk salin), Backup sekarang, Buka folder backup,
+  Buka folder log, Nyalakan ulang server (minta izin administrator/UAC), Keluar
 
 Kodenya di `app/`. Hasil build (`app/prebuilt/`) dibuat dari Linux dengan
 `app/build-cross.sh` (target `x86_64-pc-windows-gnu`), jadi PC Windows tidak
@@ -79,6 +88,9 @@ egc-server backup --file D:\backup-flashdisk.dump
 
 :: Pulihkan dari backup (backup pengaman dibuat otomatis dulu)
 egc-server restore --file "C:\ProgramData\EmpalGentong\backups\egc-PLR1-20261209-233000.dump"
+
+:: Nyalakan ulang database + web server dan tunggu sampai sehat
+egc-server restart-services
 ```
 
 Halaman **User & hak akses** di aplikasi mengatur nama, peran dan cabang,

@@ -64,6 +64,14 @@ export function installServices(opts: { lan: boolean }): void {
     "/Q",
   ]);
   run("icacls", [path.join(dataDir(), "*"), "/reset", "/T", "/C", "/Q"]);
+  // Folder log boleh dibaca pengguna biasa (menu "Buka folder log" di ikon tray).
+  run("icacls", [logDir(), "/grant", "*S-1-5-32-545:(OI)(CI)RX", "/Q"], { allowFail: true });
+  // Port untuk aplikasi jendela/ikon tray (config.json hanya bisa dibaca admin).
+  try {
+    fs.writeFileSync(path.join(appDir(), "app", "port.txt"), String(cfg.port));
+  } catch {
+    // folder app tidak ada (mis. paket tanpa aplikasi jendela)
+  }
   // Hentikan dulu: unregister pada service yang masih jalan hanya menandainya
   // "akan dihapus" (Disabled), sehingga register gagal dan service tak bisa start.
   stopServices();
@@ -176,6 +184,51 @@ export function startServices(): void {
   mustWindows();
   run("net", ["start", SVC_DB], { allowFail: true });
   run(winswExe(), ["start"], { allowFail: true });
+}
+
+/** Status singkat service dari "sc query" (RUNNING, STOPPED, ... atau TIDAK ADA). */
+function statusService(name: string): string {
+  const r = run("sc.exe", ["query", name], { allowFail: true, quiet: true });
+  if (r.code === 1060) return "TIDAK ADA";
+  return /STATE\s*:\s*\d+\s+(\w+)/.exec(r.stdout)?.[1] ?? "TIDAK DIKETAHUI";
+}
+
+/**
+ * Menunggu sampai web server menjawab /egc/health dengan database tersambung.
+ * Gagal dengan pesan yang jelas bila tidak sehat dalam batas waktu.
+ */
+export async function tungguSehat(timeoutMs = 90_000): Promise<void> {
+  mustWindows();
+  const port = readConfig().port;
+  const end = Date.now() + timeoutMs;
+  let terakhir = "";
+  while (Date.now() < end) {
+    try {
+      const r = await fetch(`http://127.0.0.1:${port}/egc/health`, {
+        signal: AbortSignal.timeout(5000),
+      });
+      if (r.ok) {
+        console.log(`Server berjalan normal di http://localhost:${port}`);
+        return;
+      }
+      terakhir = `web server menjawab ${r.status} (database belum tersambung)`;
+    } catch {
+      terakhir = "web server belum menjawab";
+    }
+    await new Promise((ok) => setTimeout(ok, 2000));
+  }
+  throw new Error(
+    `Server belum berjalan setelah ${Math.round(timeoutMs / 1000)} detik: ${terakhir}. ` +
+      `Status service: ${SVC_DB}=${statusService(SVC_DB)}, ${SVC_APP}=${statusService(SVC_APP)}. ` +
+      `Lihat log di ${logDir()}`,
+  );
+}
+
+/** Hentikan lalu nyalakan lagi database dan web server, lalu pastikan sehat. */
+export async function restartServices(): Promise<void> {
+  stopServices();
+  startServices();
+  await tungguSehat();
 }
 
 export function uninstallServices(): void {

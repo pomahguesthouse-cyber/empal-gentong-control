@@ -10,7 +10,15 @@ import { createGateway } from "./gateway";
 import { backup, migrateCli, restore } from "./ops";
 import { spawn } from "./proc";
 import { akunDariCli, pgStart, pgStop, setup, writePostgrestConf } from "./setup";
-import { installServices, startServices, stopServices, uninstallServices, SVC_DB } from "./windows";
+import {
+  installServices,
+  restartServices,
+  startServices,
+  stopServices,
+  tungguSehat,
+  uninstallServices,
+  SVC_DB,
+} from "./windows";
 import { run } from "./proc";
 
 const BANTUAN = `egc-server ${VERSION} — server cabang Empal Gentong
@@ -26,7 +34,7 @@ Perintah:
   backup [--file PATH]         Backup database (default ke folder backups, simpan 30 terakhir).
   restore --file PATH          Pulihkan database dari file backup.
   install-services [--lan]     (Windows) Pasang service, jadwal backup, aturan firewall.
-  stop-services | start-services | uninstall-services   (Windows)
+  stop-services | start-services | restart-services | uninstall-services   (Windows)
 `;
 
 function ensureDbRunning() {
@@ -175,12 +183,17 @@ async function main() {
     }
     case "install-services":
       installServices({ lan: !!values.lan });
+      await tungguSehat();
       return;
     case "stop-services":
       stopServices();
       return;
     case "start-services":
       startServices();
+      await tungguSehat();
+      return;
+    case "restart-services":
+      await restartServices();
       return;
     case "uninstall-services":
       uninstallServices();
