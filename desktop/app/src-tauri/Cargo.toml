@@ -1,6 +1,6 @@
 [package]
 name = "empal-gentong"
-version = "0.7.0"
+version = "0.7.1"
 description = "MAREM FLOW - aplikasi cabang"
 edition = "2021"
 

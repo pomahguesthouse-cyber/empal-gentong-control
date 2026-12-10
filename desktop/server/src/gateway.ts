@@ -254,17 +254,27 @@ export function createGateway(cfg: Config) {
   }
 
   async function health(res: http.ServerResponse) {
+    // Kode & nama cabang diambil dari tabel branches (Data Cabang) supaya ikut
+    // berubah saat diedit; config.json hanya cadangan bila database belum siap.
     let db = false;
+    let cabang = { code: cfg.branchCode, name: cfg.branchName };
     try {
-      const r = await fetch(`${rest}/`, { headers: { authorization: `Bearer ${serviceToken()}` } });
+      const r = await fetch(
+        `${rest}/branches?select=code,name&id=eq.${encodeURIComponent(cfg.branchId)}`,
+        { headers: { authorization: `Bearer ${serviceToken()}` } },
+      );
       db = r.ok;
+      if (r.ok) {
+        const rows = (await r.json()) as { code: string; name: string }[];
+        if (rows[0]) cabang = rows[0];
+      }
     } catch {
       db = false;
     }
     sendJson(res, db ? 200 : 503, {
       ok: db,
-      cabang: cfg.branchCode,
-      nama: cfg.branchName,
+      cabang: cabang.code,
+      nama: cabang.name,
       versi: VERSION,
     });
   }
