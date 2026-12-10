@@ -197,6 +197,11 @@ begin
   { Pembaruan: hentikan service lama supaya file bisa ditimpa. }
   if SudahTerpasang() and FileExists(ExpandConstant('{app}\egc-server.exe')) then
     Exec(ExpandConstant('{app}\egc-server.exe'), 'stop-services', '', SW_HIDE, ewWaitUntilTerminated, Kode);
+  { Jaga-jaga untuk egc-server versi lama (0.1.x) yang tidak menunggu database
+    berhenti: net stop menunggu sampai service STOPPED, /y menghentikan juga
+    service yang bergantung. }
+  Exec(ExpandConstant('{sys}\net.exe'), 'stop EmpalGentongServer /y', '', SW_HIDE, ewWaitUntilTerminated, Kode);
+  Exec(ExpandConstant('{sys}\net.exe'), 'stop EmpalGentongDB /y', '', SW_HIDE, ewWaitUntilTerminated, Kode);
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
@@ -223,7 +228,11 @@ begin
     DeleteFile(PwFile);
   end else begin
     { migrate ikut menyalakan service database bila belum jalan. }
-    if not JalankanServer('migrate', 'Memperbarui skema database') then Exit;
+    if not JalankanServer('migrate', 'Memperbarui skema database') then begin
+      { Jangan biarkan aplikasi mati: nyalakan lagi service yang lama. }
+      JalankanServer('start-services', 'Menyalakan service');
+      Exit;
+    end;
   end;
 
   JalankanServer('install-services' + LanFlag, 'Memasang service Windows');

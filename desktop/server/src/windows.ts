@@ -129,10 +129,34 @@ export function installServices(opts: { lan: boolean }): void {
   }
 }
 
+function sleepMs(ms: number) {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+}
+
+/** Menunggu sampai service berstatus STOPPED (atau tidak ada). */
+function waitServiceStopped(name: string, timeoutMs: number): boolean {
+  const end = Date.now() + timeoutMs;
+  while (Date.now() < end) {
+    const r = run("sc.exe", ["query", name], { allowFail: true });
+    if (r.code !== 0 || /STOPPED/.test(r.stdout)) return true;
+    sleepMs(1000);
+  }
+  return false;
+}
+
 export function stopServices(): void {
   mustWindows();
-  run(winswExe(), ["stop"], { allowFail: true });
-  run("net", ["stop", SVC_DB], { allowFail: true });
+  // "net stop" menunggu sampai service benar-benar berhenti; /y menjawab
+  // pertanyaan "hentikan juga service yang bergantung?" yang tanpa stdin
+  // dijawab "tidak" sehingga database tetap menyala dan file-nya terkunci.
+  run("net", ["stop", SVC_APP, "/y"], { allowFail: true });
+  waitServiceStopped(SVC_APP, 30_000);
+  run("net", ["stop", SVC_DB, "/y"], { allowFail: true });
+  waitServiceStopped(SVC_DB, 60_000);
+  // postmaster.pid hilang setelah semua proses postgres keluar.
+  const pid = path.join(pgDataDir(), "postmaster.pid");
+  const end = Date.now() + 30_000;
+  while (fs.existsSync(pid) && Date.now() < end) sleepMs(500);
 }
 
 export function startServices(): void {

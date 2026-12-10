@@ -54,7 +54,12 @@ export function migrate(cfg: Config): string[] {
        name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now());`,
   );
   const sudah = new Set(
-    psql(cfg, "SELECT name FROM egc_meta.schema_migrations").split("\n").filter(Boolean),
+    // psql di Windows memakai akhir baris CRLF: tanpa trim, "000_platform.sql\r"
+    // tidak cocok sehingga migrasi yang sudah ada dijalankan ulang.
+    psql(cfg, "SELECT name FROM egc_meta.schema_migrations")
+      .split(/\r?\n/)
+      .map((s) => s.trim())
+      .filter(Boolean),
   );
   const files = fs
     .readdirSync(sqlDir())
