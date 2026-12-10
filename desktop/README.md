@@ -141,3 +141,14 @@ pernah terpasang.
 - Sinkronisasi ke pusat (Supabase cloud) — tahap berikutnya.
 - Installer belum ditandatangani sertifikat, jadi Windows SmartScreen akan
   memberi peringatan ("More info" → "Run anyway").
+
+## Data menu awal
+
+`data/menu-lovable.sql` berisi salinan menu dari Lovable Cloud (kategori, menu,
+varian, level pedas/tambahan, harga GoFood/GrabFood) dengan UUID yang sama
+dengan pusat. Aman dijalankan ulang (upsert, tidak menghapus). Tidak diterapkan
+otomatis; jalankan sekali di cabang baru:
+
+```bat
+"C:\Program Files\EmpalGentong\pgsql\bin\psql.exe" -h 127.0.0.1 -p 54329 -U postgres -d egc -f menu-lovable.sql
+```
