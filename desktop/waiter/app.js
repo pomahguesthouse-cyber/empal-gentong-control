@@ -547,11 +547,14 @@
                         }</li>`,
                     )
                     .join("")}</ul>
+                  <div class="aksi-order">
                   ${
                     o.table_id
-                      ? `<button class="btn garis" style="margin-top:10px;padding:10px" data-aksi="tambah-ke" data-id="${esc(o.id)}">+ Tambah pesanan meja ini</button>`
+                      ? `<button class="btn garis" data-aksi="tambah-ke" data-id="${esc(o.id)}">+ Tambah pesanan</button>`
                       : ""
                   }
+                  <button class="btn garis" data-aksi="pindah" data-id="${esc(o.id)}">⇄ Pindah meja</button>
+                  </div>
                 </div>`,
                 )
                 .join("")
@@ -598,6 +601,67 @@
     }
   }
 
+  // ---------- Lembar pindah meja ----------
+  let pindah = null; // { order, terisi: null | { mejaId, ke, order_no, atas_nama }, sibuk }
+
+  function bukaPindah(o) {
+    pindah = { order: o, terisi: null, sibuk: false };
+    renderPindah();
+    $sheet.hidden = false;
+  }
+  function renderPindah() {
+    const o = pindah.order;
+    const asal = o.table_id ? namaMeja(o.table_id) : "Bungkus";
+    const t = pindah.terisi;
+    $sheet.innerHTML = `<div class="panel" data-panel>
+      <h3>Pindah meja</h3>
+      <p class="sub">${esc(asal)} · a.n. ${esc(o.customer_name || "-")} · ${esc(o.order_no)}</p>
+      ${
+        t
+          ? `<div class="info">${esc(t.ke)} masih ada tagihan terbuka (a.n. ${esc(t.atas_nama || "-")}, ${esc(t.order_no)}).
+             Gabungkan semua pesanan ${esc(asal)} ke tagihan ${esc(t.ke)}?</div>
+             <div class="kaki"><button class="btn garis" data-aksi="p-batal">Pilih meja lain</button>
+             <button class="btn" data-aksi="p-gabung" ${pindah.sibuk ? "disabled" : ""}>Gabungkan</button></div>`
+          : `<div class="label">Pilih meja tujuan</div>
+             <div class="meja">${S.meja
+               .map((m) => {
+                 const isi = terbukaDiMeja(m.id);
+                 const sini = m.id === o.table_id;
+                 return `<button class="opsi ${isi && !sini ? "terisi" : ""}" data-aksi="p-meja" data-id="${esc(m.id)}" ${sini || pindah.sibuk ? "disabled" : ""}>
+                   ${esc(m.name)}<small>${sini ? "meja ini" : isi ? "terisi" : "kosong"}</small></button>`;
+               })
+               .join("")}</div>`
+      }
+    </div>`;
+  }
+  async function jalankanPindah(mejaId, gabung) {
+    pindah.sibuk = true;
+    renderPindah();
+    try {
+      const h = await api("/rest/v1/rpc/pindah_meja", {
+        method: "POST",
+        body: JSON.stringify({ p_order: pindah.order.id, p_meja: mejaId, p_gabung: gabung }),
+      });
+      if (h.status === "terisi") {
+        pindah.terisi = { mejaId, ke: h.ke, order_no: h.order_no, atas_nama: h.atas_nama };
+        pindah.sibuk = false;
+        return renderPindah();
+      }
+      tutupSheet();
+      toast(
+        h.status === "gabung"
+          ? `Pesanan ${h.dari} digabung ke ${h.ke}`
+          : `Pindah dari ${h.dari} ke ${h.ke}`,
+      );
+      await muatMejaDanTerbuka().catch(() => {});
+      render();
+    } catch (e) {
+      pindah.sibuk = false;
+      toast(e.message || "Gagal pindah meja");
+      renderPindah();
+    }
+  }
+
   // ---------- Lembar pilihan menu (varian, tambahan, catatan) ----------
   let lembar = null; // { menu, varianId, modIds, qty, catatan }
 
@@ -609,6 +673,7 @@
   }
   function tutupSheet() {
     lembar = null;
+    pindah = null;
     $sheet.hidden = true;
     $sheet.innerHTML = "";
   }
@@ -667,6 +732,16 @@
   $sheet.addEventListener("click", (ev) => {
     if (ev.target === $sheet) return tutupSheet();
     const el = ev.target.closest("[data-aksi]");
+    if (el && pindah) {
+      const a = el.dataset.aksi;
+      if (a === "p-meja") jalankanPindah(el.dataset.id, false);
+      if (a === "p-gabung") jalankanPindah(pindah.terisi.mejaId, true);
+      if (a === "p-batal") {
+        pindah.terisi = null;
+        renderPindah();
+      }
+      return;
+    }
     if (!el || !lembar) return;
     const a = el.dataset.aksi;
     if (a === "s-varian") lembar.varianId = el.dataset.id;
@@ -786,6 +861,11 @@
         S.cari = "";
         window.scrollTo(0, 0);
         break;
+      }
+      case "pindah": {
+        const o = S.terbuka.find((x) => x.id === el.dataset.id);
+        if (o) bukaPindah(o);
+        return;
       }
       case "segarkan":
         try {

@@ -402,7 +402,10 @@
       <header class="d-atas">
         <div><h2>${esc(judulPesanan(o))}</h2>
           <small>${esc(o.order_no)} · a.n. ${esc(o.customer_name || "-")} · ${o.guest_count} tamu · masuk ${jam(o.created_at)}</small></div>
-        ${bisaBatal ? `<button class="btn garis kecil" data-aksi="batal">Batalkan pesanan</button>` : ""}
+        <div class="d-tombol">
+          <button class="btn garis kecil" data-aksi="pindah">⇄ Pindah meja</button>
+          ${bisaBatal ? `<button class="btn garis kecil" data-aksi="batal">Batalkan pesanan</button>` : ""}
+        </div>
       </header>
       <ul class="d-item">${(o.order_items || []).map(vItem).join("")}</ul>
 
@@ -733,6 +736,72 @@
     );
   }
 
+  // Pindah meja: pilih meja tujuan; bila terisi, tawarkan gabung tagihan.
+  let pindah = null;
+  function modalPindah(o) {
+    pindah = { order: o, terisi: null, sibuk: false };
+    renderPindah();
+  }
+  function renderPindah() {
+    const o = pindah.order;
+    const asal = judulPesanan(o);
+    const t = pindah.terisi;
+    const meja = [...S.meja.entries()].sort((a, b) =>
+      a[1].localeCompare(b[1], "id", { numeric: true, sensitivity: "base" }),
+    );
+    bukaModal(
+      `<h3>Pindah meja</h3>
+       <p class="redup">${esc(asal)} · a.n. ${esc(o.customer_name || "-")} · ${esc(o.order_no)}</p>
+       ${
+         t
+           ? `<div class="peringatan">${esc(t.ke)} masih ada tagihan terbuka (a.n. ${esc(t.atas_nama || "-")}, ${esc(t.order_no)}).
+              Gabungkan semua pesanan ${esc(asal)} ke tagihan ${esc(t.ke)}?</div>
+              <div class="kaki"><button class="btn garis" data-m="p-batal">Pilih meja lain</button>
+              <button class="btn" data-m="p-gabung" ${pindah.sibuk ? "disabled" : ""}>Gabungkan</button></div>`
+           : `<div class="pilih-meja">${meja
+               .map(([id, nama]) => {
+                 const isi = S.pesanan.find((x) => x.table_id === id && x.id !== o.id);
+                 const sini = id === o.table_id;
+                 return `<button class="${isi ? "terisi" : ""}" data-m="p-meja" data-id="${id}" ${sini || pindah.sibuk ? "disabled" : ""}>
+                   <b>${esc(nama)}</b><small>${sini ? "meja ini" : isi ? "terisi" : "kosong"}</small></button>`;
+               })
+               .join("")}</div>
+              <div class="kaki"><button class="btn garis" data-m="tutup">Batal</button></div>`
+       }`,
+    );
+  }
+  async function jalankanPindah(mejaId, gabung) {
+    pindah.sibuk = true;
+    renderPindah();
+    try {
+      const h = await rpc("pindah_meja", {
+        p_order: pindah.order.id,
+        p_meja: mejaId,
+        p_gabung: gabung,
+      });
+      if (h.status === "terisi") {
+        pindah.terisi = { mejaId, ke: h.ke, order_no: h.order_no, atas_nama: h.atas_nama };
+        pindah.sibuk = false;
+        return renderPindah();
+      }
+      tutupModal();
+      pindah = null;
+      toast(
+        h.status === "gabung"
+          ? `Pesanan ${h.dari} digabung ke ${h.ke}`
+          : `Pindah dari ${h.dari} ke ${h.ke}`,
+      );
+      S.pilih = h.order_id;
+      resetBayar();
+      await muatPesanan().catch(() => {});
+      render();
+    } catch (e) {
+      pindah.sibuk = false;
+      toast(e.message || "Gagal pindah meja");
+      renderPindah();
+    }
+  }
+
   function modalBatal(o) {
     bukaModal(
       `<h3>Batalkan pesanan ${esc(o.order_no)}?</h3>
@@ -992,6 +1061,11 @@
         return renderDetail();
       case "bayar":
         return bayar();
+      case "pindah": {
+        const o = pesananTerpilih();
+        if (o) modalPindah(o);
+        return;
+      }
       case "batal": {
         const o = pesananTerpilih();
         if (o) modalBatal(o);
@@ -1007,6 +1081,12 @@
     if (!el) return;
     const m = el.dataset.m;
     if (m === "tutup") tutupModal();
+    if (m === "p-meja" && pindah) jalankanPindah(el.dataset.id, false);
+    if (m === "p-gabung" && pindah) jalankanPindah(pindah.terisi.mejaId, true);
+    if (m === "p-batal" && pindah) {
+      pindah.terisi = null;
+      renderPindah();
+    }
     if (m === "cetak") modalAksi.cetak?.();
     if (m === "kertas") {
       S.kertas = el.dataset.v;
