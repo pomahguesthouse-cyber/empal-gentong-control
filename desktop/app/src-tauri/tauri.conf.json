@@ -4,7 +4,7 @@
   "version": "0.3.0",
   "identifier": "id.empalgentong.cabang",
   "build": {
-    "frontendDist": "../dist"
+    "frontendDist": "../ui"
   },
   "app": {
     "windows": [],
