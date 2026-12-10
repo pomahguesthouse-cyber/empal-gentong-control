@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Jendela utama hanya menampilkan aplikasi web lokal; tidak ada akses ke API Tauri.",
+  "windows": ["main"],
+  "permissions": []
+}

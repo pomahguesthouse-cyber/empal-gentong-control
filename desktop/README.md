@@ -19,6 +19,17 @@ egc-server.exe  (service "EmpalGentongServer")
 - **PostgREST** menggantikan API data Supabase, jadi kode aplikasi (`supabase.from(...)`, `supabase.rpc(...)`) tidak diubah.
 - **egc-server** (TypeScript, dikompilasi Bun jadi satu `.exe`) menyajikan web, menangani login, menjalankan PostgREST, serta perintah setup/backup/restore.
 
+## Aplikasi jendela (Tauri)
+
+Shortcut "Empal Gentong" di Start menu dan desktop membuka `app\EmpalGentong.exe`:
+jendela sendiri (WebView2 bawaan Windows, tanpa address bar) yang menampilkan
+aplikasi dari server lokal. Port dibaca dari `config.json`. HP/tablet tetap
+membuka lewat browser di `http://<nama-pc>:8080`.
+
+Kodenya di `app/`. Hasil build (`app/prebuilt/`) dibuat dari Linux dengan
+`app/build-cross.sh` (target `x86_64-pc-windows-gnu`), jadi PC Windows tidak
+perlu Rust atau Visual Studio. Jalankan ulang skrip itu bila `app/` diubah.
+
 ## Isi folder
 
 | Folder       | Isi                                                                                                                                        |

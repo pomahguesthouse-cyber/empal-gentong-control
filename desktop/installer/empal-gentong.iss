@@ -29,7 +29,9 @@ Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
 UninstallDisplayName={#AppName}
-CloseApplications=no
+CloseApplications=yes
+CloseApplicationsFilter=EmpalGentong.exe
+RestartApplications=no
 SetupLogging=yes
 
 [Languages]
@@ -47,12 +49,15 @@ Source: "{#StageDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs c
 Filename: "{app}\Buka Empal Gentong.url"; Section: "InternetShortcut"; Key: "URL"; String: "http://localhost:{code:GetPort}/"
 
 [Icons]
-Name: "{group}\Buka Empal Gentong"; Filename: "{app}\Buka Empal Gentong.url"
+; Aplikasi jendela sendiri (Tauri + WebView2). Shortcut browser tetap ada sebagai cadangan.
+Name: "{group}\Empal Gentong"; Filename: "{app}\app\EmpalGentong.exe"; WorkingDir: "{app}\app"
+Name: "{group}\Buka di browser"; Filename: "{app}\Buka Empal Gentong.url"
 Name: "{group}\Folder backup"; Filename: "{#DataDir}\backups"
-Name: "{autodesktop}\Empal Gentong"; Filename: "{app}\Buka Empal Gentong.url"; Tasks: desktopicon
+Name: "{autodesktop}\Empal Gentong"; Filename: "{app}\app\EmpalGentong.exe"; WorkingDir: "{app}\app"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\Buka Empal Gentong.url"; Description: "Buka aplikasi sekarang"; Flags: postinstall shellexec nowait skipifsilent
+Filename: "{app}\app\EmpalGentong.exe"; WorkingDir: "{app}\app"; Description: "Buka aplikasi sekarang"; Flags: postinstall nowait skipifsilent; Check: AdaWebView2
+Filename: "{app}\Buka Empal Gentong.url"; Description: "Buka aplikasi di browser"; Flags: postinstall shellexec nowait skipifsilent; Check: not AdaWebView2
 
 [UninstallRun]
 Filename: "{app}\egc-server.exe"; Parameters: "uninstall-services"; Flags: runhidden waituntilterminated; RunOnceId: "UninstallServices"
@@ -62,6 +67,17 @@ Type: files; Name: "{app}\Buka Empal Gentong.url"
 Type: files; Name: "{app}\winsw\EmpalGentongServer.xml"
 
 [Code]
+{ WebView2 Runtime bawaan Windows 11 dan sebagian besar Windows 10. }
+function AdaWebView2(): Boolean;
+var
+  V: String;
+  K: String;
+begin
+  K := 'SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}';
+  Result := (RegQueryStringValue(HKLM, K, 'pv', V) and (V <> '') and (V <> '0.0.0.0')) or
+            (RegQueryStringValue(HKCU, 'Software\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}', 'pv', V) and (V <> '') and (V <> '0.0.0.0'));
+end;
+
 var
   CabangPage: TInputQueryWizardPage;
   OwnerPage: TInputQueryWizardPage;
