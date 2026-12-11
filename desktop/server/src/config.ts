@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 
-export const VERSION = "0.9.0";
+export const VERSION = "0.9.1";
 
 export const IS_WINDOWS = process.platform === "win32";
 

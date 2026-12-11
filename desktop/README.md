@@ -179,10 +179,17 @@ menghasilkan `dist-desktop/client`.
 
 ## Memasang di cabang
 
+Panduan lengkap untuk PC baru: [`PANDUAN-DEPLOY.md`](PANDUAN-DEPLOY.md).
+
 1. Jalankan `MaremFlow-ServerCabang-Setup-x.y.z.exe` sebagai administrator.
-2. Isi kode & nama cabang, akun owner, dan port (default 8080).
-3. Centang "Izinkan PC/tablet lain..." bila aplikasi dibuka dari perangkat lain di WiFi cabang.
-4. Buka **http://localhost:8080** (atau `http://<nama-pc>:8080` dari perangkat lain).
+2. Centang "Izinkan PC/tablet lain..." bila aplikasi dibuka dari HP/tablet di WiFi cabang
+   (aturan firewall berlaku untuk semua profil jaringan, termasuk "Public").
+   Centang "Isi daftar menu contoh" bila cabang memakai menu Empal Gentong.
+3. Isi kode & nama cabang, akun owner, dan port (default 8080).
+4. Buka **http://localhost:8080** (atau `http://<ip-pc>:8080` dari perangkat lain).
+
+Runtime Visual C++ yang dibutuhkan PostgreSQL ikut dalam installer (`pgsql\bin`),
+jadi PC yang baru diinstal ulang tidak perlu memasang apa pun lagi.
 
 Data disimpan di `C:\ProgramData\EmpalGentong` (database, `config.json`,
 `backups\`, `logs\`). Folder ini tidak ikut terhapus saat uninstall.
@@ -231,9 +238,11 @@ pernah terpasang.
 
 `data/menu-lovable.sql` berisi salinan menu dari Lovable Cloud (kategori, menu,
 varian, level pedas/tambahan, harga GoFood/GrabFood) dengan UUID yang sama
-dengan pusat. Aman dijalankan ulang (upsert, tidak menghapus). Tidak diterapkan
-otomatis; jalankan sekali di cabang baru:
+dengan pusat. Aman dijalankan ulang (upsert, tidak menghapus). Ikut dalam
+installer (`{app}\data`) dan diterapkan bila pilihan "Isi daftar menu contoh"
+dicentang saat pemasangan pertama. Bisa juga dijalankan kapan saja:
 
 ```bat
-"C:\Program Files\EmpalGentong\pgsql\bin\psql.exe" -h 127.0.0.1 -p 54329 -U postgres -d egc -f menu-lovable.sql
+cd "C:\Program Files\EmpalGentong"
+egc-server isi-menu
 ```

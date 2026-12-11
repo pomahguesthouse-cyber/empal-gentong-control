@@ -48,6 +48,8 @@ Name: "en"; MessagesFile: "compiler:Default.isl"
 [Tasks]
 Name: "lan"; Description: "Izinkan PC/tablet lain di jaringan WiFi cabang membuka aplikasi (buka port di firewall)"
 Name: "desktopicon"; Description: "Buat ikon di desktop"
+; Hanya saat pemasangan pertama. Menu bisa diubah/ditambah nanti dari aplikasi.
+Name: "menu"; Description: "Isi daftar menu contoh Empal Gentong (128 menu, bisa diubah nanti)"; Flags: unchecked; Check: not SudahTerpasang
 
 [Files]
 Source: "{#StageDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -294,5 +296,10 @@ begin
 
   { install-services juga menyalakan database dan web server, lalu menunggu
     sampai /egc/health sehat; bila tidak, muncul pesan dengan lokasi log. }
-  JalankanServer('install-services' + LanFlag, 'Memasang dan menyalakan service (database & web server)');
+  if not JalankanServer('install-services' + LanFlag, 'Memasang dan menyalakan service (database & web server)') then
+    Exit;
+
+  { Menu contoh hanya bila dicentang (tugas ini tidak muncul saat pembaruan). }
+  if WizardIsTaskSelected('menu') then
+    JalankanServer('isi-menu', 'Mengisi daftar menu contoh');
 end;

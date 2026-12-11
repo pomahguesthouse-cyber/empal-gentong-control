@@ -134,7 +134,9 @@ export function installServices(opts: { lan: boolean }): void {
       "action=allow",
       "protocol=TCP",
       `localport=${cfg.port}`,
-      "profile=private,domain",
+      // Semua profil: Windows menganggap WiFi baru sebagai jaringan "Public",
+      // sehingga HP waiter tidak bisa membuka aplikasi bila hanya private.
+      "profile=any",
     ]);
   }
 }
