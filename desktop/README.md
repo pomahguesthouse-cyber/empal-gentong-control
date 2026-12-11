@@ -213,10 +213,11 @@ egc-server restore --file "C:\ProgramData\EmpalGentong\backups\egc-PLR1-20261209
 egc-server restart-services
 ```
 
-Halaman **User & hak akses** di aplikasi mengatur nama, peran dan cabang,
-tetapi belum bisa membuat password. Untuk sementara pakai `egc-server akun`;
-username yang sama akan ditautkan ke baris user yang emailnya
-`username@maremflow.local`.
+Halaman **User & hak akses** versi Windows (`web/pengguna.tsx`, menggantikan
+`src/routes/pengguna.tsx`) juga mengatur **username dan password** login lewat
+fungsi `egc_atur_login` (`sql/008_akun_login.sql`, khusus owner). Username
+disimpan sebagai email `username@maremflow.local`. `egc-server akun` tetap bisa
+dipakai dan ditautkan ke baris user yang emailnya sama.
 
 ## Pembaruan
 

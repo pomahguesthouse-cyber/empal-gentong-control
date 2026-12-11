@@ -7,7 +7,7 @@ dan tidak perlu memasang program lain.
 
 ## 1. Sebelum berangkat
 
-- [ ] File installer terbaru, mis. `MaremFlow-ServerCabang-Setup-0.9.1.exe`, di flashdisk.
+- [ ] File installer terbaru, mis. `MaremFlow-ServerCabang-Setup-0.9.2.exe`, di flashdisk.
 - [ ] Data cabang yang akan diisi: **kode cabang** (2–10 huruf/angka, mis. `KLN1`,
       dipakai di nomor struk) dan **nama cabang**.
 - [ ] Nama dan username **owner**, serta password (minimal 6 karakter).
@@ -55,18 +55,19 @@ dan kirimkan isinya.
 3. **Meja**: sudah ada Meja 1 sampai Meja 10. Ubah nama/tambah/hapus sesuai denah.
 4. **Menu**: periksa harga. Bila tidak memakai menu contoh, tambahkan kategori dan
    menu di sini (atau lewat Manajemen database).
-5. **Buat akun karyawan.** Halaman User belum bisa membuat password, jadi pakai
-   Command Prompt: tekan Start, ketik `cmd`, klik kanan **Run as administrator**, lalu:
+5. **Buat akun karyawan** di menu **User & hak akses** → **Tambah pengguna**: isi nama,
+   **username login**, **password** (dua kali, minimal 6 karakter), peran (Kasir,
+   Pramusaji, Dapur, Manajer, dst.) dan centang cabangnya. Login di aplikasi, kasir
+   dan HP waiter cukup dengan username itu. Lupa password: buka **Edit**, isi
+   "Password baru". Pengguna yang ditandai **Belum bisa login** belum punya password:
+   buka Edit, isi username dan password.
+
+   Cara lama lewat Command Prompt (administrator) tetap bisa:
 
    ```bat
    cd "C:\Program Files\EmpalGentong"
-   egc-server akun --username kasir1 --password rahasia123 --nama "Kasir Satu" --peran kasir
-   egc-server akun --username waiter1 --password rahasia123 --nama "Waiter Satu" --peran waiter
+   egc-server akun --username pramusaji1 --password rahasia123 --nama "Pramusaji Satu" --peran waiter
    ```
-
-   Peran: `owner`, `manager`, `kasir`, `waiter`, `dapur`, `akunting`. Perintah yang
-   sama dengan username yang sudah ada mengganti passwordnya. Login di aplikasi
-   cukup dengan username (tanpa `@...`).
 
 6. Bila tadi lupa mencentang menu contoh, isi kapan saja (aman diulang):
 

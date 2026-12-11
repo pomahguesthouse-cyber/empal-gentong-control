@@ -7,6 +7,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const desktopClient = path.join(here, "supabase-client.ts");
 const halamanDataCabang = path.join(here, "data-cabang.tsx");
 const halamanKelolaData = path.join(here, "kelola-data.tsx");
+const halamanPengguna = path.join(here, "pengguna.tsx");
 // Versi aplikasi = versi server cabang (satu sumber: desktop/server/src/config.ts).
 const versiApp =
   /VERSION = "([^"]+)"/.exec(
@@ -23,6 +24,7 @@ const norm = (id: string) => (id.split("?")[0] ?? id).replace(/\\/g, "/");
 // - domain login internal @maremflow.local (src/lib/auth.ts);
 // - halaman /cabang diganti "Data Cabang" (satu cabang, plus info server & backup);
 // - halaman /database diisi "Manajemen database" (desktop/web/kelola-data.tsx);
+// - halaman /pengguna bisa mengatur username & password (desktop/web/pengguna.tsx);
 // - label menu "Manajemen cabang" diganti "Data cabang", plus menu "Kasir",
 //   "Pesanan masuk" dan "Manajemen database".
 function penyesuaianDesktop(): Plugin {
@@ -57,6 +59,10 @@ function penyesuaianDesktop(): Plugin {
       if (p.endsWith("/src/routes/cabang.tsx")) {
         this.addWatchFile(halamanDataCabang);
         return fs.readFileSync(halamanDataCabang, "utf8");
+      }
+      if (p.endsWith("/src/routes/pengguna.tsx")) {
+        this.addWatchFile(halamanPengguna);
+        return fs.readFileSync(halamanPengguna, "utf8");
       }
       if (p.endsWith("/src/routes/database.tsx")) {
         this.addWatchFile(halamanKelolaData);
