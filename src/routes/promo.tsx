@@ -19,10 +19,24 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { InputRupiah } from "@/components/ui/input-rupiah";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { NAMA_HARI, formatRupiah, formatTanggal } from "@/lib/format";
 import {
   ambilCabang,
@@ -35,8 +49,11 @@ import {
 export const Route = createFileRoute("/promo")({
   head: () => ({
     meta: [
-      { title: "Promo & Diskon — Admin Empal Gentong" },
-      { name: "description", content: "Kelola promo, cabang yang berlaku, serta hari dan jam aktif." },
+      { title: "Promo & Diskon — MAREM FLOW" },
+      {
+        name: "description",
+        content: "Kelola promo, cabang yang berlaku, serta hari dan jam aktif.",
+      },
     ],
   }),
   component: HalamanPromo,
@@ -106,8 +123,7 @@ function HalamanPromo() {
       return { ...f, active_days: [...set].sort((a, b) => a - b) };
     });
 
-  const nilaiPromo = (p: Promo) =>
-    p.type === "percent" ? `${p.value}%` : formatRupiah(p.value);
+  const nilaiPromo = (p: Promo) => (p.type === "percent" ? `${p.value}%` : formatRupiah(p.value));
 
   return (
     <div className="space-y-6">
@@ -229,7 +245,10 @@ function HalamanPromo() {
             </div>
             <div className="grid gap-1.5">
               <Label>Jenis potongan</Label>
-              <Select value={form.type ?? "percent"} onValueChange={(v) => setForm((f) => ({ ...f, type: v }))}>
+              <Select
+                value={form.type ?? "percent"}
+                onValueChange={(v) => setForm((f) => ({ ...f, type: v }))}
+              >
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
@@ -241,23 +260,28 @@ function HalamanPromo() {
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor="nilai">Nilai {form.type === "percent" ? "(%)" : "(Rp)"}</Label>
-              <Input
-                id="nilai"
-                type="number"
-                min={0}
-                value={form.value ?? 0}
-                onChange={(e) => setForm((f) => ({ ...f, value: Number(e.target.value) || 0 }))}
-              />
+              {form.type === "percent" ? (
+                <Input
+                  id="nilai"
+                  type="number"
+                  min={0}
+                  value={form.value ?? 0}
+                  onChange={(e) => setForm((f) => ({ ...f, value: Number(e.target.value) || 0 }))}
+                />
+              ) : (
+                <InputRupiah
+                  id="nilai"
+                  value={form.value ?? 0}
+                  onValueChange={(n) => setForm((f) => ({ ...f, value: n ?? 0 }))}
+                />
+              )}
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor="min">Minimal belanja (Rp)</Label>
-              <Input
+              <InputRupiah
                 id="min"
-                type="number"
-                min={0}
-                step={1000}
                 value={form.min_purchase ?? 0}
-                onChange={(e) => setForm((f) => ({ ...f, min_purchase: Number(e.target.value) || 0 }))}
+                onValueChange={(n) => setForm((f) => ({ ...f, min_purchase: n ?? 0 }))}
               />
             </div>
             <div className="flex items-center gap-3 pt-6">
@@ -303,7 +327,9 @@ function HalamanPromo() {
                 id="jam-selesai"
                 type="time"
                 value={form.active_hours_end?.slice(0, 5) ?? ""}
-                onChange={(e) => setForm((f) => ({ ...f, active_hours_end: e.target.value || null }))}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, active_hours_end: e.target.value || null }))
+                }
               />
             </div>
             <div className="grid gap-2 sm:col-span-2">

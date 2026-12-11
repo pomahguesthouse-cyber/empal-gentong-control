@@ -5,8 +5,15 @@ import { toast } from "sonner";
 import { EmptyState, TableSkeleton } from "@/components/dashboard/dashboard-shared";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { InputRupiah, formatRibuan } from "@/components/ui/input-rupiah";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { formatRupiah } from "@/lib/format";
 import {
   ambilHargaChannel,
@@ -48,7 +55,9 @@ export function HargaOjolTab() {
     return menu
       .filter((m) => m.is_active)
       .filter((m) => filterKategori === "semua" || m.category_id === filterKategori)
-      .filter((m) => !q || m.name.toLowerCase().includes(q) || (m.sku ?? "").toLowerCase().includes(q))
+      .filter(
+        (m) => !q || m.name.toLowerCase().includes(q) || (m.sku ?? "").toLowerCase().includes(q),
+      )
       .filter((m) => {
         if (hanyaTerdaftar === "semua") return true;
         const ada = CHANNEL.some((c) => peta.has(`${c.id}|${m.id}`));
@@ -89,11 +98,11 @@ export function HargaOjolTab() {
   const saran = (hargaDasar: number): number => {
     const sisa = 1 - komisi / 100;
     if (sisa <= 0) return hargaDasar;
-    return Math.ceil((hargaDasar / sisa) / 25) * 25;
+    return Math.ceil(hargaDasar / sisa / 25) * 25;
   };
 
   const simpanSel = (menuItemId: string, channel: string, hargaDasar: number, nilai: string) => {
-    const bersih = nilai.trim();
+    const bersih = nilai.trim().replace(/\./g, "");
     const lama = peta.get(`${channel}|${menuItemId}`);
 
     if (bersih === "") {
@@ -173,14 +182,16 @@ export function HargaOjolTab() {
         <Badge variant="outline">GoFood: {jumlahTerdaftar.gofood} menu</Badge>
         <Badge variant="outline">GrabFood: {jumlahTerdaftar.grabfood} menu</Badge>
         <span>
-          Kosongkan kolom untuk menarik menu dari channel itu. Tersimpan otomatis saat kursor pindah.
+          Kosongkan kolom untuk menarik menu dari channel itu. Tersimpan otomatis saat kursor
+          pindah.
         </span>
       </div>
 
       <p className="rounded-md border border-dashed border-border/70 px-4 py-3 text-sm text-muted-foreground">
-        Kolom <strong>saran</strong> dihitung dari harga dasar dibagi (100% − komisi), dibulatkan ke atas
-        per Rp 25. Dengan komisi {komisi}%, harga itu membuat uang yang Anda terima setelah potongan
-        kira-kira sama dengan harga dasar. Angka ini hanya usulan — harga akhir tetap keputusan Anda.
+        Kolom <strong>saran</strong> dihitung dari harga dasar dibagi (100% − komisi), dibulatkan ke
+        atas per Rp 25. Dengan komisi {komisi}%, harga itu membuat uang yang Anda terima setelah
+        potongan kira-kira sama dengan harga dasar. Angka ini hanya usulan — harga akhir tetap
+        keputusan Anda.
       </p>
 
       {isLoading ? (
@@ -228,12 +239,9 @@ export function HargaOjolTab() {
                       return (
                         <td key={c.id} className="px-3 py-2">
                           <div className="flex items-center justify-end gap-2">
-                            <Input
-                              type="number"
-                              min={0}
-                              step={25}
-                              defaultValue={harga ?? ""}
-                              placeholder={String(usul)}
+                            <InputRupiah
+                              defaultValue={harga ?? null}
+                              placeholder={formatRibuan(usul)}
                               className="h-8 w-[110px] bg-card text-right"
                               onBlur={(e) => simpanSel(m.id, c.id, m.base_price, e.target.value)}
                             />

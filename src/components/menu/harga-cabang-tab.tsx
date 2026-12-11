@@ -4,8 +4,15 @@ import { toast } from "sonner";
 
 import { EmptyState, TableSkeleton } from "@/components/dashboard/dashboard-shared";
 import { Input } from "@/components/ui/input";
+import { InputRupiah, formatRibuan } from "@/components/ui/input-rupiah";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { formatRupiah } from "@/lib/format";
 import {
@@ -44,7 +51,9 @@ export function HargaCabangTab() {
     return menu
       .filter((m) => m.is_active)
       .filter((m) => filterKategori === "semua" || m.category_id === filterKategori)
-      .filter((m) => !q || m.name.toLowerCase().includes(q) || (m.sku ?? "").toLowerCase().includes(q));
+      .filter(
+        (m) => !q || m.name.toLowerCase().includes(q) || (m.sku ?? "").toLowerCase().includes(q),
+      );
   }, [menu, cari, filterKategori]);
 
   const simpan = useMutation({
@@ -58,7 +67,7 @@ export function HargaCabangTab() {
 
   const simpanHarga = (branchId: string, menuItemId: string, nilai: string) => {
     const lama = peta.get(`${branchId}|${menuItemId}`);
-    const bersih = nilai.trim();
+    const bersih = nilai.trim().replace(/\./g, "");
     const angka = bersih === "" ? null : Number(bersih);
     if (angka !== null && (Number.isNaN(angka) || angka < 0)) {
       toast.error("Harga harus berupa angka positif");
@@ -114,8 +123,8 @@ export function HargaCabangTab() {
       </div>
 
       <p className="text-sm text-muted-foreground">
-        Kosongkan kolom harga berarti cabang mengikuti harga dasar. Perubahan tersimpan otomatis saat Anda
-        pindah dari kolom. Menampilkan {terfilter.length} menu.
+        Kosongkan kolom harga berarti cabang mengikuti harga dasar. Perubahan tersimpan otomatis
+        saat Anda pindah dari kolom. Menampilkan {terfilter.length} menu.
       </p>
 
       {isLoading ? (
@@ -154,12 +163,9 @@ export function HargaCabangTab() {
                     return (
                       <td key={c.id} className="px-3 py-2">
                         <div className="flex items-center justify-center gap-2">
-                          <Input
-                            type="number"
-                            min={0}
-                            step={500}
-                            defaultValue={row?.price_override ?? ""}
-                            placeholder={String(m.base_price)}
+                          <InputRupiah
+                            defaultValue={row?.price_override ?? null}
+                            placeholder={formatRibuan(m.base_price)}
                             className="h-8 w-[110px] bg-card text-right"
                             onBlur={(e) => simpanHarga(c.id, m.id, e.target.value)}
                           />

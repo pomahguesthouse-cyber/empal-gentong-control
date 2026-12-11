@@ -387,6 +387,18 @@ button {
   gap: 8px;
   font-weight: 700;
 }
+.aksi-order {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+.aksi-order .btn {
+  padding: 10px;
+  font-size: 14px;
+}
+.opsi:disabled {
+  opacity: 0.45;
+}
 .kartu-order header small {
   font-weight: 400;
   color: var(--redup);
@@ -432,6 +444,20 @@ button {
   display: block;
   margin: 0 auto 10px;
   border-radius: 20px;
+}
+.login .logo-marem {
+  width: 200px;
+  height: auto;
+  border-radius: 18px;
+  margin-bottom: 4px;
+}
+.login .versi {
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--utama);
+  margin: 0 0 14px;
+  min-height: 1.2em;
 }
 .login h1 {
   text-align: center;

@@ -4,7 +4,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import os from "node:os";
 
-import { backupDir, pesananDir, VERSION, waiterDir, webDir, type Config } from "./config";
+import { backupDir, kasirDir, pesananDir, VERSION, waiterDir, webDir, type Config } from "./config";
 import { backupAsync, daftarBackup } from "./ops";
 import { sign, verify } from "./jwt";
 
@@ -213,9 +213,13 @@ export function createGateway(cfg: Config) {
   }
 
   function serveStatic(req: http.IncomingMessage, res: http.ServerResponse, url: URL) {
-    // Aplikasi waiter (HP/tablet) dan papan Pesanan Masuk ada di folder terpisah,
-    // disajikan di /waiter/ dan /pesanan/ (HTML + JS biasa, tanpa build).
-    const terpisah: Record<string, () => string> = { waiter: waiterDir, pesanan: pesananDir };
+    // Aplikasi waiter (HP/tablet), papan Pesanan Masuk, dan halaman Kasir ada di
+    // folder terpisah, disajikan di /waiter/, /pesanan/, /kasir/ (HTML + JS biasa, tanpa build).
+    const terpisah: Record<string, () => string> = {
+      waiter: waiterDir,
+      pesanan: pesananDir,
+      kasir: kasirDir,
+    };
     const segmen = url.pathname.split("/")[1] ?? "";
     if (terpisah[segmen] && url.pathname === `/${segmen}`) {
       res.writeHead(302, { location: `/${segmen}/` + url.search }).end();
@@ -250,14 +254,29 @@ export function createGateway(cfg: Config) {
   }
 
   async function health(res: http.ServerResponse) {
+    // Kode & nama cabang diambil dari tabel branches (Data Cabang) supaya ikut
+    // berubah saat diedit; config.json hanya cadangan bila database belum siap.
     let db = false;
+    let cabang = { code: cfg.branchCode, name: cfg.branchName };
     try {
-      const r = await fetch(`${rest}/`, { headers: { authorization: `Bearer ${serviceToken()}` } });
+      const r = await fetch(
+        `${rest}/branches?select=code,name&id=eq.${encodeURIComponent(cfg.branchId)}`,
+        { headers: { authorization: `Bearer ${serviceToken()}` } },
+      );
       db = r.ok;
+      if (r.ok) {
+        const rows = (await r.json()) as { code: string; name: string }[];
+        if (rows[0]) cabang = rows[0];
+      }
     } catch {
       db = false;
     }
-    sendJson(res, db ? 200 : 503, { ok: db, cabang: cfg.branchCode, nama: cfg.branchName });
+    sendJson(res, db ? 200 : 503, {
+      ok: db,
+      cabang: cabang.code,
+      nama: cabang.name,
+      versi: VERSION,
+    });
   }
 
   /** Peran pengguna dari token (lewat fungsi app_role di database), atau null. */

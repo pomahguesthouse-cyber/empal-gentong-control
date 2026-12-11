@@ -1,4 +1,24 @@
-# Empal Gentong — Server Cabang (Windows)
+# MAREM FLOW — Server Cabang (Windows)
+
+> Nama aplikasi: **MAREM FLOW** (sebelumnya "Empal Gentong"). Nama internal sengaja
+> tetap: folder `C:\Program Files\EmpalGentong` dan `C:\ProgramData\EmpalGentong`,
+> service `EmpalGentongDB`/`EmpalGentongServer`, jadwal "Empal Gentong Backup
+> Harian", aturan firewall, AppId installer, database `egc` dan `egc-server`.
+> Dengan begitu instalasi lama ter-upgrade di tempat tanpa kehilangan data.
+>
+> Yang ikut diganti di 0.7.0:
+> - Aplikasi jendela `EmpalGentong.exe` menjadi `MaremFlow.exe`. Installer menutup
+>   dan menghapus exe lama serta shortcut lama (Start menu, desktop, Startup).
+> - Domain login internal `@empalgentong.local` menjadi `@maremflow.local`
+>   (`sql/005_domain_maremflow.sql` memindahkan semua akun; password tetap).
+>   Login dengan alamat lama tetap diterima. Versi cloud (Lovable) tetap memakai
+>   `@empalgentong.local`; versi Windows diganti lewat `web/vite-desktop.ts`.
+>
+> Versi aplikasi (tampil di bawah logo) diambil dari `VERSION` di
+> `server/src/config.ts`; samakan juga `version` di `app/src-tauri/Cargo.toml` dan
+> `tauri.conf.json` saat membangun ulang aplikasi jendela. Logo: `waiter/logo.png`,
+> `waiter/icon.png`, `../public/logo-marem.png`, `../public/icon-marem.png`,
+> ikon aplikasi/tray di `app/src-tauri/icons/`, ikon dan gambar installer di `installer/`.
 
 Versi aplikasi yang berjalan **di PC cabang sendiri**, tanpa internet. Satu
 installer `.exe` memasang database, web server, dan tampilan aplikasi yang
@@ -55,15 +75,69 @@ dan total. Diperbarui otomatis tiap 5 detik dengan bunyi saat ada pesanan baru
 atau tambahan. Hanya baca; bisa dibuka owner, manager, kasir, dapur, waiter.
 Kodenya di `pesanan/` (HTML + JS biasa), memakai sesi login aplikasi cabang.
 
+## Kasir (pembayaran)
+
+Menu **Kasir** di sidebar aplikasi cabang (atau `http://<ip-pc>:8080/kasir`), untuk
+akun berperan `kasir` (manager/owner juga boleh):
+
+1. **Buka shift** dengan modal awal (uang di laci). Pembayaran hanya bisa diterima
+   saat akun punya shift terbuka.
+2. Pilih **tagihan terbuka** (per meja/bungkus, diperbarui tiap 5 detik). Item
+   `TAMBAHAN` ditandai; bila waiter menambah pesanan saat tagihan sedang dibuka,
+   kasir diberi tahu dan total dihitung ulang.
+3. **Diskon** nominal atau persen dengan alasan wajib (tercatat di audit log).
+   Service dan PB1 dihitung dari tarif di Data Cabang.
+4. **Bayar**: Tunai (tombol uang pas/pecahan + kembalian), QRIS, Debit, Kartu
+   kredit, GoFood, GrabFood, ShopeeFood, dengan no. referensi. **Pisah pembayaran**
+   untuk lebih dari satu metode.
+5. **Struk** 58/80 mm (pengaturan ⚙), header/alamat/footer dari Data Cabang;
+   cetak ulang dari tab "Lunas shift ini".
+6. **⇄ Pindah meja**: pindah ke meja kosong; bila meja tujuan masih ada tagihan,
+   kasir/waiter diminta konfirmasi untuk menggabungkan.
+   **⊕ Gabung tagihan** (rombongan): centang beberapa tagihan lain, semua item
+   dipindah ke tagihan yang sedang dibuka lalu dibayar sekali. Tombol yang sama
+   ada di aplikasi waiter (tab Meja terbuka). Fungsi di `sql/006_pindah_meja.sql`.
+7. **Batalkan pesanan** (void) dengan alasan, khusus manager/owner.
+8. **Tutup shift**: hitung uang di laci, sistem menghitung kas seharusnya (modal +
+   semua pembayaran tunai) dan selisihnya, lalu cetak laporan shift. Hasilnya
+   muncul di Laporan keuangan > Arus kas per shift.
+
+Semua perubahan data lewat fungsi database di `sql/004_kasir.sql`
+(`kasir_bayar`, `kasir_batal`, `kasir_buka_shift`, `kasir_tutup_shift`,
+`kasir_shift_aktif`); total selalu dihitung ulang di database.
+
+Membuat akun kasir:
+
+```bat
+egc-server akun --username kasir1 --password rahasia123 --nama "Kasir Satu" --peran kasir
+```
+
+## Manajemen database
+
+Menu **Manajemen database** (khusus owner/manager) untuk melihat, mencari,
+menambah, mengubah dan menghapus data tabel utama: menu, kategori, varian,
+tambahan, harga ojol, promo, meja, perangkat, pesanan, item pesanan,
+pembayaran, shift kas, biaya dan kategori biaya. Akun, cabang dan audit log
+tidak bisa diubah dari sini.
+
+- Isian mengikuti tipe kolom (nominal dengan titik ribuan, pilihan relasi,
+  tanggal/jam, aktif/nonaktif). Tombol "Lihat ..." membuka data terkait,
+  mis. item dan pembayaran sebuah pesanan.
+- Mengubah item pesanan menghitung ulang total baris dan total pesanan.
+- Sebelum menghapus, ditampilkan data turunan yang ikut terhapus. Baris dan
+  turunannya disalin ke audit log, sehingga tab **Riwayat** bisa
+  **Pulihkan** penghapusan maupun mengembalikan nilai sebelum diubah.
+- Semua lewat fungsi database `kelola_*` di `sql/007_kelola_data.sql`.
+
 ## Aplikasi jendela (Tauri)
 
-Shortcut "Empal Gentong" di Start menu dan desktop membuka `app\EmpalGentong.exe`:
+Shortcut "MAREM FLOW" di Start menu dan desktop membuka `app\MaremFlow.exe`:
 jendela sendiri (WebView2 bawaan Windows, tanpa address bar) yang menampilkan
 aplikasi dari server lokal. Port dibaca dari `app\port.txt` (ditulis saat
 install-services). HP/tablet tetap membuka lewat browser di `http://<ip-pc>:8080`.
 
 Tombol tutup (X) menyembunyikan jendela ke **ikon tray**. Ikon tray juga menyala
-otomatis saat Windows login (shortcut `EmpalGentong.exe --tray` di Startup):
+otomatis saat Windows login (shortcut `MaremFlow.exe --tray` di Startup):
 
 - warna ikon: hijau = normal, kuning = database tidak tersambung, merah = web server mati
   (dicek tiap 5 detik); notifikasi Windows saat server mati atau pulih
@@ -82,6 +156,7 @@ perlu Rust atau Visual Studio. Jalankan ulang skrip itu bila `app/` diubah.
 | `server/`    | Kode `egc-server`                                                                                                                          |
 | `waiter/`    | Aplikasi waiter untuk HP/tablet (disajikan di `/waiter/`)                                                                                  |
 | `pesanan/`   | Papan Pesanan Masuk (disajikan di `/pesanan/`)                                                                                             |
+| `kasir/`     | Halaman Kasir: shift, pembayaran, struk (disajikan di `/kasir/`)                                                                           |
 | `sql/`       | Skema database lokal. `000_platform.sql` = pengganti Supabase (role, `auth.uid()`, login). `001_schema.sql` = salinan skema Lovable Cloud. |
 | `web/`       | Konfigurasi build desktop: klien Supabase diarahkan ke server lokal                                                                        |
 | `installer/` | Script Inno Setup                                                                                                                          |
@@ -104,10 +179,17 @@ menghasilkan `dist-desktop/client`.
 
 ## Memasang di cabang
 
-1. Jalankan `EmpalGentong-ServerCabang-Setup-x.y.z.exe` sebagai administrator.
-2. Isi kode & nama cabang, akun owner, dan port (default 8080).
-3. Centang "Izinkan PC/tablet lain..." bila aplikasi dibuka dari perangkat lain di WiFi cabang.
-4. Buka **http://localhost:8080** (atau `http://<nama-pc>:8080` dari perangkat lain).
+Panduan lengkap untuk PC baru: [`PANDUAN-DEPLOY.md`](PANDUAN-DEPLOY.md).
+
+1. Jalankan `MaremFlow-ServerCabang-Setup-x.y.z.exe` sebagai administrator.
+2. Centang "Izinkan PC/tablet lain..." bila aplikasi dibuka dari HP/tablet di WiFi cabang
+   (aturan firewall berlaku untuk semua profil jaringan, termasuk "Public").
+   Centang "Isi daftar menu contoh" bila cabang memakai menu Empal Gentong.
+3. Isi kode & nama cabang, akun owner, dan port (default 8080).
+4. Buka **http://localhost:8080** (atau `http://<ip-pc>:8080` dari perangkat lain).
+
+Runtime Visual C++ yang dibutuhkan PostgreSQL ikut dalam installer (`pgsql\bin`),
+jadi PC yang baru diinstal ulang tidak perlu memasang apa pun lagi.
 
 Data disimpan di `C:\ProgramData\EmpalGentong` (database, `config.json`,
 `backups\`, `logs\`). Folder ini tidak ikut terhapus saat uninstall.
@@ -134,7 +216,7 @@ egc-server restart-services
 Halaman **User & hak akses** di aplikasi mengatur nama, peran dan cabang,
 tetapi belum bisa membuat password. Untuk sementara pakai `egc-server akun`;
 username yang sama akan ditautkan ke baris user yang emailnya
-`username@empalgentong.local`.
+`username@maremflow.local`.
 
 ## Pembaruan
 
@@ -156,9 +238,11 @@ pernah terpasang.
 
 `data/menu-lovable.sql` berisi salinan menu dari Lovable Cloud (kategori, menu,
 varian, level pedas/tambahan, harga GoFood/GrabFood) dengan UUID yang sama
-dengan pusat. Aman dijalankan ulang (upsert, tidak menghapus). Tidak diterapkan
-otomatis; jalankan sekali di cabang baru:
+dengan pusat. Aman dijalankan ulang (upsert, tidak menghapus). Ikut dalam
+installer (`{app}\data`) dan diterapkan bila pilihan "Isi daftar menu contoh"
+dicentang saat pemasangan pertama. Bisa juga dijalankan kapan saja:
 
 ```bat
-"C:\Program Files\EmpalGentong\pgsql\bin\psql.exe" -h 127.0.0.1 -p 54329 -U postgres -d egc -f menu-lovable.sql
+cd "C:\Program Files\EmpalGentong"
+egc-server isi-menu
 ```

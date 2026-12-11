@@ -28,7 +28,7 @@ import { useBranchStore } from "@/store/branch-store";
 export const Route = createFileRoute("/laporan-keuangan")({
   head: () => ({
     meta: [
-      { title: "Laporan Keuangan — Admin Empal Gentong" },
+      { title: "Laporan Keuangan — MAREM FLOW" },
       {
         name: "description",
         content: "Laba rugi sederhana, rekap PB1 per cabang untuk setoran Bapenda, dan arus kas per shift.",

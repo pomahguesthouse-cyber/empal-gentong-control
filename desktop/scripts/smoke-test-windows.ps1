@@ -22,7 +22,7 @@ try {
   if (-not $ok) { throw "server tidak sehat" }
 
   $login = Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:18080/auth/v1/token?grant_type=password" `
-    -ContentType "application/json" -Body '{"email":"owner@empalgentong.local","password":"rahasia123"}'
+    -ContentType "application/json" -Body '{"email":"owner@maremflow.local","password":"rahasia123"}'
   $hdr = @{ Authorization = "Bearer $($login.access_token)" }
   $cabang = Invoke-RestMethod -Uri "http://127.0.0.1:18080/rest/v1/branches?select=code" -Headers $hdr
   if ($cabang[0].code -ne "UJI1") { throw "data cabang tidak sesuai" }

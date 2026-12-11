@@ -6,6 +6,12 @@ import type { Plugin } from "vite";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const desktopClient = path.join(here, "supabase-client.ts");
 const halamanDataCabang = path.join(here, "data-cabang.tsx");
+const halamanKelolaData = path.join(here, "kelola-data.tsx");
+// Versi aplikasi = versi server cabang (satu sumber: desktop/server/src/config.ts).
+const versiApp =
+  /VERSION = "([^"]+)"/.exec(
+    fs.readFileSync(path.join(here, "..", "server", "src", "config.ts"), "utf8"),
+  )?.[1] ?? "";
 
 // Mengganti klien Supabase bawaan Lovable dengan klien yang menunjuk ke server
 // cabang lokal (alamat yang sama dengan halaman yang sedang dibuka), tanpa
@@ -14,8 +20,11 @@ const norm = (id: string) => (id.split("?")[0] ?? id).replace(/\\/g, "/");
 
 // Penyesuaian khusus versi Windows, tanpa mengubah file sumber Lovable:
 // - klien Supabase diarahkan ke server cabang lokal;
+// - domain login internal @maremflow.local (src/lib/auth.ts);
 // - halaman /cabang diganti "Data Cabang" (satu cabang, plus info server & backup);
-// - label menu "Manajemen cabang" diganti "Data cabang", plus menu "Pesanan masuk".
+// - halaman /database diisi "Manajemen database" (desktop/web/kelola-data.tsx);
+// - label menu "Manajemen cabang" diganti "Data cabang", plus menu "Kasir",
+//   "Pesanan masuk" dan "Manajemen database".
 function penyesuaianDesktop(): Plugin {
   return {
     name: "egc-desktop-overrides",
@@ -34,9 +43,24 @@ function penyesuaianDesktop(): Plugin {
           `@source "../src";\n@source ${JSON.stringify(here.replace(/\\/g, "/"))};`,
         );
       }
+      if (p.endsWith("/src/lib/auth.ts")) {
+        // Domain login internal versi Windows (cloud tetap @empalgentong.local).
+        const src = fs.readFileSync(p, "utf8");
+        const baru = src.replace(
+          'DOMAIN_INTERNAL = "empalgentong.local"',
+          'DOMAIN_INTERNAL = "maremflow.local"',
+        );
+        if (baru === src)
+          this.error("[egc-desktop] DOMAIN_INTERNAL di src/lib/auth.ts tidak ditemukan");
+        return baru;
+      }
       if (p.endsWith("/src/routes/cabang.tsx")) {
         this.addWatchFile(halamanDataCabang);
         return fs.readFileSync(halamanDataCabang, "utf8");
+      }
+      if (p.endsWith("/src/routes/database.tsx")) {
+        this.addWatchFile(halamanKelolaData);
+        return fs.readFileSync(halamanKelolaData, "utf8");
       }
       return null;
     },
@@ -49,27 +73,37 @@ function penyesuaianDesktop(): Plugin {
   };
 }
 
-// Menu "Pesanan masuk" (papan pesanan open, halaman /pesanan/ di egc-server).
+// Menu "Kasir" dan "Pesanan masuk" (halaman /kasir/ dan /pesanan/ di egc-server).
 // Halaman itu di luar SPA, jadi tautannya memuat ulang dokumen.
 function tambahMenuPesanan(code: string): string {
   const ganti: [string, string][] = [
     [
       '{ title: "Dashboard", url: "/", icon: LayoutDashboard }',
-      '{ title: "Dashboard", url: "/", icon: LayoutDashboard },\n      { title: "Pesanan masuk", url: "/pesanan/", icon: ClipboardList }',
+      '{ title: "Dashboard", url: "/", icon: LayoutDashboard },\n      { title: "Kasir", url: "/kasir/", icon: Banknote },\n      { title: "Pesanan masuk", url: "/pesanan/", icon: ClipboardList }',
+    ],
+    [
+      '{ title: "Kontrol & audit", url: "/kontrol", icon: ShieldAlert }',
+      '{ title: "Kontrol & audit", url: "/kontrol", icon: ShieldAlert },\n      { title: "Manajemen database", url: "/database", icon: Database }',
     ],
     [
       '  ShieldAlert,\n} from "lucide-react";',
-      '  ShieldAlert,\n  ClipboardList,\n} from "lucide-react";',
+      '  ShieldAlert,\n  ClipboardList,\n  Banknote,\n  Database,\n} from "lucide-react";',
     ],
-    ["diizinkan.includes(i.url)", '(i.url === "/pesanan/" || diizinkan.includes(i.url))'],
-    ["<Link to={item.url}", '<Link to={item.url} reloadDocument={item.url === "/pesanan/"}'],
+    [
+      "diizinkan.includes(i.url)",
+      '((i.url === "/kasir/" && ["owner", "manager", "kasir"].includes(profil?.role ?? "")) || (i.url === "/database" && ["owner", "manager"].includes(profil?.role ?? "")) || i.url === "/pesanan/" || diizinkan.includes(i.url))',
+    ],
+    [
+      "<Link to={item.url}",
+      '<Link to={item.url} reloadDocument={["/kasir/", "/pesanan/"].includes(item.url)}',
+    ],
   ];
   // File sumber di Windows bisa berakhiran baris CRLF; samakan dulu supaya pola cocok.
   let hasil = code.replace(/\r\n/g, "\n");
   for (const [dari, ke] of ganti) {
     if (!hasil.includes(dari)) {
       // Semua atau tidak sama sekali: menu setengah jadi bisa merusak build.
-      console.warn(`[egc-desktop] menu Pesanan masuk: pola tidak ditemukan: ${dari}`);
+      console.warn(`[egc-desktop] menu Kasir/Pesanan masuk: pola tidak ditemukan: ${dari}`);
       return code;
     }
     hasil = hasil.replace(dari, ke);
@@ -88,6 +122,7 @@ export function desktopConfig() {
     },
     vite: {
       build: { outDir: "dist-desktop" },
+      define: { "import.meta.env.VITE_APP_VERSION": JSON.stringify(versiApp) },
     },
   };
 }

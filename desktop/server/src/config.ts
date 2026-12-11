@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 
-export const VERSION = "0.5.1";
+export const VERSION = "0.9.1";
 
 export const IS_WINDOWS = process.platform === "win32";
 
@@ -67,13 +67,14 @@ export function postgrestBin(): string {
 export const webDir = () => process.env.EGC_WEB_DIR ?? path.join(appDir(), "web");
 export const waiterDir = () => process.env.EGC_WAITER_DIR ?? path.join(appDir(), "waiter");
 export const pesananDir = () => process.env.EGC_PESANAN_DIR ?? path.join(appDir(), "pesanan");
+export const kasirDir = () => process.env.EGC_KASIR_DIR ?? path.join(appDir(), "kasir");
 export const sqlDir = () => process.env.EGC_SQL_DIR ?? path.join(appDir(), "sql");
 export const pgDataDir = () => path.join(dataDir(), "pgdata");
 export const backupDir = () => path.join(dataDir(), "backups");
 export const logDir = () => path.join(dataDir(), "logs");
 export const postgrestConfPath = () => path.join(dataDir(), "postgrest.conf");
 
-export const DOMAIN_INTERNAL = "empalgentong.local";
+export const DOMAIN_INTERNAL = "maremflow.local";
 export const usernameKeEmail = (u: string) => {
   const b = u.trim().toLowerCase();
   return b.includes("@") ? b : `${b}@${DOMAIN_INTERNAL}`;

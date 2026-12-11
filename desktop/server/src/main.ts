@@ -1,11 +1,20 @@
-// egc-server: server cabang lokal Empal Gentong.
+// egc-server: server cabang lokal MAREM FLOW.
 // Menyajikan tampilan web, menangani login, dan meneruskan permintaan data ke
 // PostgREST (yang dijalankan sebagai proses anak) di atas PostgreSQL lokal.
 import fs from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 
-import { IS_WINDOWS, VERSION, logDir, postgrestBin, postgrestConfPath, readConfig } from "./config";
+import {
+  IS_WINDOWS,
+  VERSION,
+  appDir,
+  logDir,
+  postgrestBin,
+  postgrestConfPath,
+  readConfig,
+} from "./config";
+import { psqlFile } from "./db";
 import { createGateway } from "./gateway";
 import { backup, migrateCli, restore } from "./ops";
 import { spawn } from "./proc";
@@ -21,7 +30,7 @@ import {
 } from "./windows";
 import { run } from "./proc";
 
-const BANTUAN = `egc-server ${VERSION} — server cabang Empal Gentong
+const BANTUAN = `egc-server ${VERSION} — server cabang MAREM FLOW
 
 Perintah:
   serve [--with-db]            Jalankan server (default). --with-db ikut menyalakan PostgreSQL.
@@ -31,6 +40,7 @@ Perintah:
   migrate                      Terapkan pembaruan skema database.
   akun --username USER --password PASS [--nama NAMA] [--peran kasir]
                                Buat akun login atau ganti password.
+  isi-menu [--file PATH]       Isi daftar menu contoh (data\\menu-lovable.sql). Aman diulang.
   backup [--file PATH]         Backup database (default ke folder backups, simpan 30 terakhir).
   restore --file PATH          Pulihkan database dari file backup.
   install-services [--lan]     (Windows) Pasang service, jadwal backup, aturan firewall.
@@ -69,7 +79,7 @@ async function serve(withDb: boolean) {
 
   const server = createGateway(cfg);
   server.listen(cfg.port, "0.0.0.0", () => {
-    console.log(`Empal Gentong ${cfg.branchName} siap di http://localhost:${cfg.port}`);
+    console.log(`MAREM FLOW ${cfg.branchName} siap di http://localhost:${cfg.port}`);
   });
 
   const shutdown = () => {
@@ -157,6 +167,14 @@ async function main() {
       });
       console.log("Akun tersimpan");
       return;
+    case "isi-menu": {
+      ensureDbRunning();
+      const file = (values.file as string) || path.join(appDir(), "data", "menu-lovable.sql");
+      if (!fs.existsSync(file)) throw new Error(`File menu tidak ditemukan: ${file}`);
+      psqlFile(readConfig(), file);
+      console.log("Daftar menu terisi");
+      return;
+    }
     case "backup":
       ensureDbRunning();
       console.log(`Backup tersimpan: ${backup(values.file as string | undefined)}`);
