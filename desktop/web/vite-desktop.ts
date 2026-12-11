@@ -6,6 +6,7 @@ import type { Plugin } from "vite";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const desktopClient = path.join(here, "supabase-client.ts");
 const halamanDataCabang = path.join(here, "data-cabang.tsx");
+const halamanKelolaData = path.join(here, "kelola-data.tsx");
 // Versi aplikasi = versi server cabang (satu sumber: desktop/server/src/config.ts).
 const versiApp =
   /VERSION = "([^"]+)"/.exec(
@@ -21,7 +22,9 @@ const norm = (id: string) => (id.split("?")[0] ?? id).replace(/\\/g, "/");
 // - klien Supabase diarahkan ke server cabang lokal;
 // - domain login internal @maremflow.local (src/lib/auth.ts);
 // - halaman /cabang diganti "Data Cabang" (satu cabang, plus info server & backup);
-// - label menu "Manajemen cabang" diganti "Data cabang", plus menu "Kasir" dan "Pesanan masuk".
+// - halaman /database diisi "Manajemen database" (desktop/web/kelola-data.tsx);
+// - label menu "Manajemen cabang" diganti "Data cabang", plus menu "Kasir",
+//   "Pesanan masuk" dan "Manajemen database".
 function penyesuaianDesktop(): Plugin {
   return {
     name: "egc-desktop-overrides",
@@ -55,6 +58,10 @@ function penyesuaianDesktop(): Plugin {
         this.addWatchFile(halamanDataCabang);
         return fs.readFileSync(halamanDataCabang, "utf8");
       }
+      if (p.endsWith("/src/routes/database.tsx")) {
+        this.addWatchFile(halamanKelolaData);
+        return fs.readFileSync(halamanKelolaData, "utf8");
+      }
       return null;
     },
     transform(code, id) {
@@ -75,12 +82,16 @@ function tambahMenuPesanan(code: string): string {
       '{ title: "Dashboard", url: "/", icon: LayoutDashboard },\n      { title: "Kasir", url: "/kasir/", icon: Banknote },\n      { title: "Pesanan masuk", url: "/pesanan/", icon: ClipboardList }',
     ],
     [
+      '{ title: "Kontrol & audit", url: "/kontrol", icon: ShieldAlert }',
+      '{ title: "Kontrol & audit", url: "/kontrol", icon: ShieldAlert },\n      { title: "Manajemen database", url: "/database", icon: Database }',
+    ],
+    [
       '  ShieldAlert,\n} from "lucide-react";',
-      '  ShieldAlert,\n  ClipboardList,\n  Banknote,\n} from "lucide-react";',
+      '  ShieldAlert,\n  ClipboardList,\n  Banknote,\n  Database,\n} from "lucide-react";',
     ],
     [
       "diizinkan.includes(i.url)",
-      '((i.url === "/kasir/" && ["owner", "manager", "kasir"].includes(profil?.role ?? "")) || i.url === "/pesanan/" || diizinkan.includes(i.url))',
+      '((i.url === "/kasir/" && ["owner", "manager", "kasir"].includes(profil?.role ?? "")) || (i.url === "/database" && ["owner", "manager"].includes(profil?.role ?? "")) || i.url === "/pesanan/" || diizinkan.includes(i.url))',
     ],
     [
       "<Link to={item.url}",

@@ -112,6 +112,23 @@ Membuat akun kasir:
 egc-server akun --username kasir1 --password rahasia123 --nama "Kasir Satu" --peran kasir
 ```
 
+## Manajemen database
+
+Menu **Manajemen database** (khusus owner/manager) untuk melihat, mencari,
+menambah, mengubah dan menghapus data tabel utama: menu, kategori, varian,
+tambahan, harga ojol, promo, meja, perangkat, pesanan, item pesanan,
+pembayaran, shift kas, biaya dan kategori biaya. Akun, cabang dan audit log
+tidak bisa diubah dari sini.
+
+- Isian mengikuti tipe kolom (nominal dengan titik ribuan, pilihan relasi,
+  tanggal/jam, aktif/nonaktif). Tombol "Lihat ..." membuka data terkait,
+  mis. item dan pembayaran sebuah pesanan.
+- Mengubah item pesanan menghitung ulang total baris dan total pesanan.
+- Sebelum menghapus, ditampilkan data turunan yang ikut terhapus. Baris dan
+  turunannya disalin ke audit log, sehingga tab **Riwayat** bisa
+  **Pulihkan** penghapusan maupun mengembalikan nilai sebelum diubah.
+- Semua lewat fungsi database `kelola_*` di `sql/007_kelola_data.sql`.
+
 ## Aplikasi jendela (Tauri)
 
 Shortcut "MAREM FLOW" di Start menu dan desktop membuka `app\MaremFlow.exe`:
