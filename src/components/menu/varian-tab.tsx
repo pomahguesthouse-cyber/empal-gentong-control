@@ -14,10 +14,24 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { InputRupiah } from "@/components/ui/input-rupiah";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { formatRupiah } from "@/lib/format";
 import {
   ambilMenu,
@@ -45,10 +59,7 @@ export function VarianTab() {
 
   const dipilih = menuId || menuAktif[0]?.id || "";
   const menuTerpilih = menu.find((m) => m.id === dipilih);
-  const daftar = useMemo(
-    () => varian.filter((v) => v.menu_item_id === dipilih),
-    [varian, dipilih],
-  );
+  const daftar = useMemo(() => varian.filter((v) => v.menu_item_id === dipilih), [varian, dipilih]);
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ["varian"] });
 
@@ -103,8 +114,8 @@ export function VarianTab() {
       </div>
 
       <p className="text-sm text-muted-foreground">
-        Varian adalah pilihan yang tidak mengubah menu, misalnya Goreng / Bakar atau Es / Panas / Hangat.
-        Selisih harga boleh 0.
+        Varian adalah pilihan yang tidak mengubah menu, misalnya Goreng / Bakar atau Es / Panas /
+        Hangat. Selisih harga boleh 0.
       </p>
 
       {isLoading ? (
@@ -185,14 +196,15 @@ export function VarianTab() {
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor="delta">Selisih harga (Rp)</Label>
-              <Input
+              <InputRupiah
                 id="delta"
-                type="number"
-                step={500}
+                bolehNegatif
                 value={form.price_delta ?? 0}
-                onChange={(e) => setForm((f) => ({ ...f, price_delta: Number(e.target.value) || 0 }))}
+                onValueChange={(n) => setForm((f) => ({ ...f, price_delta: n ?? 0 }))}
               />
-              <p className="text-xs text-muted-foreground">Boleh negatif, misalnya -5000 untuk tanpa nasi.</p>
+              <p className="text-xs text-muted-foreground">
+                Boleh negatif, misalnya -5000 untuk tanpa nasi.
+              </p>
             </div>
             <div className="flex items-center gap-3">
               <Switch

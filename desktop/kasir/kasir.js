@@ -92,6 +92,35 @@
     return Math.max(0, Math.round(rb ? n * 1000 : n));
   };
 
+  // Titik pemisah ribuan saat mengetik di semua input nominal (inputmode=numeric).
+  // Akhiran "rb"/"k" (mis. 50rb) dibiarkan apa adanya; bacaRp() mengabaikan titik.
+  function rapikanRibuan(el) {
+    const v = el.value;
+    if (!/^[\d.]*$/.test(v)) return;
+    const pos = el.selectionStart ?? v.length;
+    const digitSebelum = v.slice(0, pos).replace(/\D/g, "").length;
+    const digit = v.replace(/\D/g, "").replace(/^0+(?=\d)/, "");
+    const baru = digit ? Number(digit).toLocaleString("id-ID") : "";
+    if (baru === v) return;
+    el.value = baru;
+    let i = 0;
+    for (let d = 0; i < baru.length && d < digitSebelum; i++) if (/\d/.test(baru[i])) d++;
+    el.setSelectionRange(i, i);
+  }
+  document.addEventListener(
+    "input",
+    (ev) => {
+      const el = ev.target;
+      if (
+        el instanceof HTMLInputElement &&
+        el.inputMode === "numeric" &&
+        !el.hasAttribute("data-persen")
+      )
+        rapikanRibuan(el);
+    },
+    true,
+  );
+
   let toastTimer;
   function toast(p) {
     $toast.textContent = p;
@@ -416,7 +445,7 @@
           <button class="${S.diskon.mode === "rp" ? "aktif" : ""}" data-aksi="mode-diskon" data-v="rp">Rp</button>
           <button class="${S.diskon.mode === "pct" ? "aktif" : ""}" data-aksi="mode-diskon" data-v="pct">%</button>
         </div>
-        <input class="input kecil" data-f="diskon" inputmode="numeric" placeholder="0" value="${esc(S.diskon.nilai)}" />
+        <input class="input kecil" data-f="diskon" inputmode="numeric" ${S.diskon.mode === "pct" ? "data-persen" : ""} placeholder="0" value="${esc(S.diskon.nilai)}" />
         <input class="input kecil lebar" data-f="alasan" placeholder="Alasan diskon (wajib bila ada diskon)" value="${esc(S.diskon.alasan)}" />
       </div>
 
@@ -1081,6 +1110,7 @@
         return;
       }
       case "mode-diskon":
+        if (S.diskon.mode !== el.dataset.v) S.diskon.nilai = "";
         S.diskon.mode = el.dataset.v;
         return renderDetail();
       case "metode":

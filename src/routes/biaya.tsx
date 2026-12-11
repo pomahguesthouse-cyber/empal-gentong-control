@@ -18,9 +18,23 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { InputRupiah } from "@/components/ui/input-rupiah";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import { unduhCsv } from "@/lib/csv";
 import { LABEL_METODE, formatRupiah, formatTanggal, shiftIsoDate, todayWib } from "@/lib/format";
@@ -71,7 +85,8 @@ function HalamanBiaya() {
   const namaKategori = useMemo(() => new Map(kategori.map((k) => [k.id, k.name])), [kategori]);
 
   const terfilter = useMemo(
-    () => (filterKategori === "semua" ? biaya : biaya.filter((b) => b.category_id === filterKategori)),
+    () =>
+      filterKategori === "semua" ? biaya : biaya.filter((b) => b.category_id === filterKategori),
     [biaya, filterKategori],
   );
 
@@ -157,7 +172,12 @@ function HalamanBiaya() {
       />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        <StatCard label="Total biaya" value={formatRupiah(total)} sublabel="Rentang terpilih" icon={Wallet} />
+        <StatCard
+          label="Total biaya"
+          value={formatRupiah(total)}
+          sublabel="Rentang terpilih"
+          icon={Wallet}
+        />
         <StatCard
           label="Rata-rata per hari"
           value={formatRupiah(rataHarian)}
@@ -329,13 +349,10 @@ function HalamanBiaya() {
             </div>
             <div className="grid gap-1.5 sm:col-span-2">
               <Label htmlFor="jumlah">Jumlah (Rp)</Label>
-              <Input
+              <InputRupiah
                 id="jumlah"
-                type="number"
-                min={0}
-                step={1000}
                 value={form.amount ?? 0}
-                onChange={(e) => setForm((f) => ({ ...f, amount: Number(e.target.value) || 0 }))}
+                onValueChange={(n) => setForm((f) => ({ ...f, amount: n ?? 0 }))}
               />
             </div>
             <div className="grid gap-1.5 sm:col-span-2">
