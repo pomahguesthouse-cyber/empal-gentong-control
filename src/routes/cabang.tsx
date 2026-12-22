@@ -28,7 +28,7 @@ import { ambilCabang, simpanCabang, type Branch } from "@/services/master-servic
 export const Route = createFileRoute("/cabang")({
   head: () => ({
     meta: [
-      { title: "Manajemen Cabang — Admin Empal Gentong" },
+      { title: "Manajemen Cabang — MAREM FLOW" },
       { name: "description", content: "Kelola data cabang, tarif PB1, service charge, dan format struk." },
     ],
   }),

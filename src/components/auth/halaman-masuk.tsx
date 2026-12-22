@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { masuk } from "@/lib/auth";
+import { VERSI_APP } from "@/lib/versi";
 
 export function HalamanMasuk() {
   const [username, setUsername] = useState("");
@@ -47,12 +48,17 @@ export function HalamanMasuk() {
       <div className="relative w-full max-w-sm">
         <div className="rounded-xl border border-white/15 bg-black/45 p-6 shadow-2xl backdrop-blur-xl">
           <div className="space-y-3">
-            <span className="flex size-11 items-center justify-center rounded-md bg-primary text-base font-bold text-primary-foreground">
-              EG
-            </span>
+            <div className="flex flex-col items-center">
+              <img src="/logo-marem.png" alt="MAREM FLOW" className="w-40 rounded-xl shadow-lg" />
+              {VERSI_APP ? (
+                <p className="mt-2 text-xs font-medium text-white/80">Versi {VERSI_APP}</p>
+              ) : null}
+            </div>
             <div>
-              <h1 className="text-xl font-semibold tracking-tight text-white">Empal Gentong</h1>
-              <p className="mt-1 text-sm text-white/70">Panel admin &amp; laporan. Masuk untuk melanjutkan.</p>
+              <h1 className="sr-only">MAREM FLOW</h1>
+              <p className="text-center text-sm text-white/70">
+                Panel admin &amp; laporan. Masuk untuk melanjutkan.
+              </p>
             </div>
           </div>
 
@@ -93,7 +99,11 @@ export function HalamanMasuk() {
             ) : null}
 
             <Button type="submit" disabled={proses} className="w-full">
-              {proses ? <Loader2 className="size-4 animate-spin" /> : <LockKeyhole className="size-4" />}
+              {proses ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <LockKeyhole className="size-4" />
+              )}
               {proses ? "Memeriksa..." : "Masuk"}
             </Button>
           </form>
@@ -104,7 +114,7 @@ export function HalamanMasuk() {
         </div>
 
         <p className="mt-4 text-center text-xs text-white/50">
-          Rumah Makan Empal Gentong &middot; Sistem kasir &amp; laporan
+          MAREM FLOW &middot; Sistem kasir &amp; laporan restoran
         </p>
       </div>
     </div>

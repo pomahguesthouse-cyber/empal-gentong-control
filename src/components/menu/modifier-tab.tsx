@@ -15,10 +15,24 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { InputRupiah } from "@/components/ui/input-rupiah";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { formatRupiah } from "@/lib/format";
 import {
   ambilGrupModifier,
@@ -82,8 +96,8 @@ export function ModifierTab() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <p className="max-w-2xl text-sm text-muted-foreground">
-          Modifier adalah tambahan atau pilihan saat memesan, misalnya "Level Pedas" (wajib pilih 1) atau
-          "Tambahan" (boleh pilih banyak).
+          Modifier adalah tambahan atau pilihan saat memesan, misalnya "Level Pedas" (wajib pilih 1)
+          atau "Tambahan" (boleh pilih banyak).
         </p>
         <Button
           onClick={() => {
@@ -220,7 +234,9 @@ export function ModifierTab() {
                   type="number"
                   min={0}
                   value={formGrup.min_select ?? 0}
-                  onChange={(e) => setFormGrup((f) => ({ ...f, min_select: Number(e.target.value) || 0 }))}
+                  onChange={(e) =>
+                    setFormGrup((f) => ({ ...f, min_select: Number(e.target.value) || 0 }))
+                  }
                 />
               </div>
               <div className="grid gap-1.5">
@@ -230,7 +246,9 @@ export function ModifierTab() {
                   type="number"
                   min={1}
                   value={formGrup.max_select ?? 1}
-                  onChange={(e) => setFormGrup((f) => ({ ...f, max_select: Number(e.target.value) || 1 }))}
+                  onChange={(e) =>
+                    setFormGrup((f) => ({ ...f, max_select: Number(e.target.value) || 1 }))
+                  }
                 />
               </div>
             </div>
@@ -298,12 +316,11 @@ export function ModifierTab() {
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor="delta-mod">Tambahan harga (Rp)</Label>
-              <Input
+              <InputRupiah
                 id="delta-mod"
-                type="number"
-                step={500}
+                bolehNegatif
                 value={formMod.price_delta ?? 0}
-                onChange={(e) => setFormMod((f) => ({ ...f, price_delta: Number(e.target.value) || 0 }))}
+                onValueChange={(n) => setFormMod((f) => ({ ...f, price_delta: n ?? 0 }))}
               />
             </div>
           </div>

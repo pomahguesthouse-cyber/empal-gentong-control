@@ -72,5 +72,7 @@ export function migrate(cfg: Config): string[] {
     psql(cfg, "INSERT INTO egc_meta.schema_migrations (name) VALUES (:'nama')", { nama: f });
     baru.push(f);
   }
+  // PostgREST yang sedang berjalan perlu memuat ulang daftar fungsi/tabel.
+  if (baru.length) psql(cfg, "NOTIFY pgrst, 'reload schema'");
   return baru;
 }

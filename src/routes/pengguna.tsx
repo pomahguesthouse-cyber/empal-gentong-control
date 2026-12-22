@@ -35,7 +35,7 @@ import {
 export const Route = createFileRoute("/pengguna")({
   head: () => ({
     meta: [
-      { title: "User & Hak Akses — Admin Empal Gentong" },
+      { title: "User & Hak Akses — MAREM FLOW" },
       { name: "description", content: "Kelola pengguna, peran, dan cabang yang boleh diakses." },
     ],
   }),

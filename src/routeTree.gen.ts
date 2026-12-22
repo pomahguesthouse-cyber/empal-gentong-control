@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as BiayaRouteImport } from './routes/biaya'
 import { Route as CabangRouteImport } from './routes/cabang'
+import { Route as DatabaseRouteImport } from './routes/database'
 import { Route as KontrolRouteImport } from './routes/kontrol'
 import { Route as LaporanKeuanganRouteImport } from './routes/laporan-keuangan'
 import { Route as LaporanPenjualanRouteImport } from './routes/laporan-penjualan'
@@ -33,6 +34,11 @@ const BiayaRoute = BiayaRouteImport.update({
 const CabangRoute = CabangRouteImport.update({
   id: '/cabang',
   path: '/cabang',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DatabaseRoute = DatabaseRouteImport.update({
+  id: '/database',
+  path: '/database',
   getParentRoute: () => rootRouteImport,
 } as any)
 const KontrolRoute = KontrolRouteImport.update({
@@ -75,6 +81,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/biaya': typeof BiayaRoute
   '/cabang': typeof CabangRoute
+  '/database': typeof DatabaseRoute
   '/kontrol': typeof KontrolRoute
   '/laporan-keuangan': typeof LaporanKeuanganRoute
   '/laporan-penjualan': typeof LaporanPenjualanRoute
@@ -87,6 +94,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/biaya': typeof BiayaRoute
   '/cabang': typeof CabangRoute
+  '/database': typeof DatabaseRoute
   '/kontrol': typeof KontrolRoute
   '/laporan-keuangan': typeof LaporanKeuanganRoute
   '/laporan-penjualan': typeof LaporanPenjualanRoute
@@ -100,6 +108,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/biaya': typeof BiayaRoute
   '/cabang': typeof CabangRoute
+  '/database': typeof DatabaseRoute
   '/kontrol': typeof KontrolRoute
   '/laporan-keuangan': typeof LaporanKeuanganRoute
   '/laporan-penjualan': typeof LaporanPenjualanRoute
@@ -114,6 +123,7 @@ export interface FileRouteTypes {
     | '/'
     | '/biaya'
     | '/cabang'
+    | '/database'
     | '/kontrol'
     | '/laporan-keuangan'
     | '/laporan-penjualan'
@@ -126,6 +136,7 @@ export interface FileRouteTypes {
     | '/'
     | '/biaya'
     | '/cabang'
+    | '/database'
     | '/kontrol'
     | '/laporan-keuangan'
     | '/laporan-penjualan'
@@ -138,6 +149,7 @@ export interface FileRouteTypes {
     | '/'
     | '/biaya'
     | '/cabang'
+    | '/database'
     | '/kontrol'
     | '/laporan-keuangan'
     | '/laporan-penjualan'
@@ -151,6 +163,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   BiayaRoute: typeof BiayaRoute
   CabangRoute: typeof CabangRoute
+  DatabaseRoute: typeof DatabaseRoute
   KontrolRoute: typeof KontrolRoute
   LaporanKeuanganRoute: typeof LaporanKeuanganRoute
   LaporanPenjualanRoute: typeof LaporanPenjualanRoute
@@ -181,6 +194,13 @@ declare module '@tanstack/react-router' {
       path: '/cabang'
       fullPath: '/cabang'
       preLoaderRoute: typeof CabangRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/database': {
+      id: '/database'
+      path: '/database'
+      fullPath: '/database'
+      preLoaderRoute: typeof DatabaseRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/kontrol': {
@@ -239,6 +259,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   BiayaRoute: BiayaRoute,
   CabangRoute: CabangRoute,
+  DatabaseRoute: DatabaseRoute,
   KontrolRoute: KontrolRoute,
   LaporanKeuanganRoute: LaporanKeuanganRoute,
   LaporanPenjualanRoute: LaporanPenjualanRoute,

@@ -25,7 +25,7 @@ import { useBranchStore } from "@/store/branch-store";
 export const Route = createFileRoute("/meja")({
   head: () => ({
     meta: [
-      { title: "Manajemen Meja — Admin Empal Gentong" },
+      { title: "Manajemen Meja — MAREM FLOW" },
       { name: "description", content: "Daftar meja tiap cabang, dikelompokkan per area." },
     ],
   }),

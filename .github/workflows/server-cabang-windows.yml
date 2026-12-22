@@ -54,6 +54,6 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: EmpalGentong-ServerCabang-Setup-${{ steps.ver.outputs.version }}
+          name: MaremFlow-ServerCabang-Setup-${{ steps.ver.outputs.version }}
           path: desktop/build/*.exe
           retention-days: 30

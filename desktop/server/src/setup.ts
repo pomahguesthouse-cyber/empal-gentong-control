@@ -168,7 +168,7 @@ export interface AkunOptions {
 
 /**
  * Membuat (atau memperbarui password) akun login dan menautkannya ke baris
- * public.users dengan email username@empalgentong.local. Bila baris belum ada,
+ * public.users dengan email username@maremflow.local. Bila baris belum ada,
  * dibuat dengan peran yang diminta dan diberi akses ke cabang ini.
  */
 export function buatAkun(cfg: Config, a: AkunOptions): void {

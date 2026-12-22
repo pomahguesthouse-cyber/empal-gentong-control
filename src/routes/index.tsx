@@ -40,13 +40,13 @@ import { useBranchStore } from "@/store/branch-store";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Dashboard Omzet — Admin Empal Gentong" },
+      { title: "Dashboard Omzet — MAREM FLOW" },
       {
         name: "description",
         content:
           "Pantau omzet harian, jumlah struk, perbandingan antar cabang, dan menu terlaris rumah makan Empal Gentong.",
       },
-      { property: "og:title", content: "Dashboard Omzet — Admin Empal Gentong" },
+      { property: "og:title", content: "Dashboard Omzet — MAREM FLOW" },
       {
         property: "og:description",
         content: "Ringkasan omzet, tren 30 hari, perbandingan cabang, dan menu terlaris dalam satu layar.",

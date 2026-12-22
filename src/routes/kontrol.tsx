@@ -17,7 +17,7 @@ import { useBranchStore } from "@/store/branch-store";
 export const Route = createFileRoute("/kontrol")({
   head: () => ({
     meta: [
-      { title: "Kontrol & Audit — Admin Empal Gentong" },
+      { title: "Kontrol & Audit — MAREM FLOW" },
       {
         name: "description",
         content: "Transaksi dibatalkan, diskon manual, dan selisih kas per shift.",

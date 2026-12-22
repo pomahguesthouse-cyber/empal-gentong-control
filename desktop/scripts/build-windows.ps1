@@ -1,4 +1,4 @@
-# Membangun installer Windows server cabang Empal Gentong.
+# Membangun installer Windows server cabang MAREM FLOW.
 # Dijalankan di Windows (GitHub Actions windows-latest atau PC developer)
 # dari folder root repo:  pwsh desktop/scripts/build-windows.ps1
 #
@@ -48,6 +48,9 @@ try {
   # Aplikasi waiter (HP/tablet), disajikan di /waiter/ tanpa proses build.
   Copy-Item -Recurse "desktop/waiter" (Join-Path $stage "waiter")
   Copy-Item -Recurse "desktop/pesanan" (Join-Path $stage "pesanan")
+  Copy-Item -Recurse "desktop/kasir" (Join-Path $stage "kasir")
+  # Menu contoh untuk "egc-server isi-menu" (pilihan di installer).
+  Copy-Item -Recurse "desktop/data" (Join-Path $stage "data")
 
   Write-Host "== 3. PostgreSQL 16 =="
   $candidates = if ($PgVersion) { @($PgVersion) } else { (30..9 | ForEach-Object { "16.$_" }) }
@@ -74,6 +77,17 @@ try {
   # Buang yang tidak dibutuhkan server supaya installer kecil.
   Get-ChildItem (Join-Path $pgsql "bin") -Filter "*.pdb" | Remove-Item -Force
   Get-ChildItem (Join-Path $pgsql "lib") -Filter "*.lib" | Remove-Item -Force -ErrorAction SilentlyContinue
+  # PostgreSQL Windows butuh Visual C++ 2015-2022 Runtime. PC yang baru diinstal
+  # sering belum punya, sehingga initdb gagal (VCRUNTIME140.dll tidak ditemukan).
+  # Sertakan DLL runtime di samping postgres.exe (app-local) dari PC build.
+  foreach ($dll in "vcruntime140.dll", "vcruntime140_1.dll", "msvcp140.dll") {
+    $dst = Join-Path $pgsql "bin/$dll"
+    $src = Join-Path $env:SystemRoot "System32/$dll"
+    if (-not (Test-Path $dst)) {
+      if (-not (Test-Path $src)) { throw "Tidak ada $src. Pasang Visual C++ Redistributable x64 di PC build." }
+      Copy-Item $src $dst
+    }
+  }
 
   Write-Host "== 4. PostgREST $PostgrestVersion =="
   $prZip = Join-Path $cache "postgrest-$PostgrestVersion.zip"
@@ -95,7 +109,7 @@ try {
   # Dibangun dari Linux dengan desktop/app/build-cross.sh; hasilnya ada di desktop/app/prebuilt.
   $appDir = Join-Path $stage "app"
   New-Item -ItemType Directory -Force -Path $appDir | Out-Null
-  foreach ($f in "EmpalGentong.exe", "WebView2Loader.dll") {
+  foreach ($f in "MaremFlow.exe", "WebView2Loader.dll") {
     $src = Join-Path $root "desktop/app/prebuilt/$f"
     if (-not (Test-Path $src)) { throw "Tidak ada $src. Jalankan desktop/app/build-cross.sh dulu." }
     Copy-Item $src $appDir

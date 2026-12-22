@@ -32,7 +32,7 @@ import { ambilCabang, simpanCabang, type Branch } from "@/services/master-servic
 export const Route = createFileRoute("/cabang")({
   head: () => ({
     meta: [
-      { title: "Data Cabang — Empal Gentong" },
+      { title: "Data Cabang — MAREM FLOW" },
       {
         name: "description",
         content: "Profil cabang, tarif PB1, service charge, struk, server, dan backup.",

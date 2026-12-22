@@ -14,10 +14,24 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { InputRupiah } from "@/components/ui/input-rupiah";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import { formatRupiah } from "@/lib/format";
 import {
@@ -273,7 +287,9 @@ export function KatalogTab() {
                   id="urutan"
                   type="number"
                   value={formMenu.sort_order ?? 0}
-                  onChange={(e) => setFormMenu((f) => ({ ...f, sort_order: Number(e.target.value) || 0 }))}
+                  onChange={(e) =>
+                    setFormMenu((f) => ({ ...f, sort_order: Number(e.target.value) || 0 }))
+                  }
                 />
               </div>
             </div>
@@ -287,16 +303,14 @@ export function KatalogTab() {
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor="harga">Harga dasar (Rp)</Label>
-              <Input
+              <InputRupiah
                 id="harga"
-                type="number"
-                min={0}
-                step={500}
                 value={formMenu.base_price ?? 0}
-                onChange={(e) => setFormMenu((f) => ({ ...f, base_price: Number(e.target.value) || 0 }))}
+                onValueChange={(n) => setFormMenu((f) => ({ ...f, base_price: n ?? 0 }))}
               />
               <p className="text-xs text-muted-foreground">
-                Rupiah penuh tanpa desimal. Harga khusus per cabang diatur di tab "Harga per cabang".
+                Rupiah penuh tanpa desimal. Harga khusus per cabang diatur di tab "Harga per
+                cabang".
               </p>
             </div>
             <div className="grid gap-1.5">

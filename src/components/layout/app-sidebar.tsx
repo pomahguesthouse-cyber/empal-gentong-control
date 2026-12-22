@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 
 import { useSesi } from "@/hooks/use-sesi";
+import { VERSI_APP } from "@/lib/versi";
 import { AKSES_HALAMAN } from "@/lib/auth";
 import {
   Sidebar,
@@ -67,12 +68,12 @@ export function AppSidebar() {
     <Sidebar collapsible="icon">
       <SidebarHeader className="border-b border-sidebar-border px-4 py-4">
         <div className="flex items-center gap-3">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-sidebar-primary text-sm font-bold text-sidebar-primary-foreground">
-            EG
-          </span>
+          <img src="/icon-marem.png" alt="" className="size-9 shrink-0 rounded-md" />
           <div className="min-w-0 group-data-[collapsible=icon]:hidden">
-            <p className="truncate text-sm font-semibold">Empal Gentong</p>
-            <p className="truncate text-xs text-sidebar-foreground/70">Panel admin & laporan</p>
+            <p className="truncate text-sm font-semibold">MAREM FLOW</p>
+            <p className="truncate text-xs text-sidebar-foreground/70">
+              {VERSI_APP ? `Versi ${VERSI_APP}` : "Panel admin & laporan"}
+            </p>
           </div>
         </div>
       </SidebarHeader>
@@ -85,7 +86,11 @@ export function AppSidebar() {
               <SidebarMenu>
                 {grup.items.map((item) => (
                   <SidebarMenuItem key={item.url}>
-                    <SidebarMenuButton asChild isActive={currentPath === item.url} tooltip={item.title}>
+                    <SidebarMenuButton
+                      asChild
+                      isActive={currentPath === item.url}
+                      tooltip={item.title}
+                    >
                       <Link to={item.url} className="flex items-center gap-2">
                         <item.icon className="size-4" />
                         <span>{item.title}</span>

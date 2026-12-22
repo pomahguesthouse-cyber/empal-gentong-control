@@ -1,8 +1,23 @@
-// Aplikasi waiter Empal Gentong (HP/tablet).
+// Aplikasi waiter MAREM FLOW (HP/tablet).
 // Disajikan egc-server di /waiter/, memakai login dan API data server cabang
 // yang sama (/auth/v1, /rest/v1). Tanpa build: JavaScript biasa.
 (() => {
   "use strict";
+
+  // Versi aplikasi (dari server cabang) ditampilkan di bawah logo MAREM FLOW.
+  let VERSI = "";
+  fetch("/egc/health")
+    .then((r) => r.json())
+    .then((j) => {
+      VERSI = j.versi || "";
+      document.querySelectorAll("[data-versi]").forEach((e) => {
+        e.textContent = VERSI ? "Versi " + VERSI : "";
+      });
+    })
+    .catch(() => {});
+  const vLogo = () =>
+    `<img class="logo-marem" src="/waiter/logo.png" alt="MAREM FLOW" />
+      <div class="versi" data-versi>${VERSI ? "Versi " + VERSI : ""}</div>`;
 
   const KUNCI = "egc-local";
   const SIMPAN = "egc-waiter-sesi";
@@ -219,7 +234,7 @@
     render();
     try {
       const u = username.trim().toLowerCase();
-      const email = u.includes("@") ? u : u + "@empalgentong.local";
+      const email = u.includes("@") ? u : u + "@maremflow.local";
       simpanSesi(await token({ grant_type: "password" }, { email, password }));
       if (await muatAwal()) {
         S.layar = "pesan";
@@ -341,9 +356,9 @@
 
   function vLogin() {
     return `<div class="login">
-      <img src="icon.png" alt="" />
+      ${vLogo()}
       <h1>Waiter</h1>
-      <p>Empal Gentong · masuk dengan akun waiter</p>
+      <p>Masuk dengan akun waiter</p>
       <form data-form="login">
         <input class="input" name="u" value="${esc(S.loginU)}" placeholder="Username" autocomplete="username" autocapitalize="none" required />
         <input class="input" name="p" type="password" placeholder="Password" autocomplete="current-password" required />
@@ -532,11 +547,19 @@
                         }</li>`,
                     )
                     .join("")}</ul>
+                  <div class="aksi-order">
                   ${
                     o.table_id
-                      ? `<button class="btn garis" style="margin-top:10px;padding:10px" data-aksi="tambah-ke" data-id="${esc(o.id)}">+ Tambah pesanan meja ini</button>`
+                      ? `<button class="btn garis" data-aksi="tambah-ke" data-id="${esc(o.id)}">+ Tambah pesanan</button>`
                       : ""
                   }
+                  <button class="btn garis" data-aksi="pindah" data-id="${esc(o.id)}">⇄ Pindah meja</button>
+                  ${
+                    S.terbuka.length > 1
+                      ? `<button class="btn garis" data-aksi="gabung" data-id="${esc(o.id)}">⊕ Gabung tagihan</button>`
+                      : ""
+                  }
+                  </div>
                 </div>`,
                 )
                 .join("")
@@ -583,6 +606,115 @@
     }
   }
 
+  // ---------- Lembar pindah meja ----------
+  let pindah = null; // { order, terisi: null | { mejaId, ke, order_no, atas_nama }, sibuk }
+
+  function bukaPindah(o) {
+    pindah = { order: o, terisi: null, sibuk: false };
+    renderPindah();
+    $sheet.hidden = false;
+  }
+  function renderPindah() {
+    const o = pindah.order;
+    const asal = o.table_id ? namaMeja(o.table_id) : "Bungkus";
+    const t = pindah.terisi;
+    $sheet.innerHTML = `<div class="panel" data-panel>
+      <h3>Pindah meja</h3>
+      <p class="sub">${esc(asal)} · a.n. ${esc(o.customer_name || "-")} · ${esc(o.order_no)}</p>
+      ${
+        t
+          ? `<div class="info">${esc(t.ke)} masih ada tagihan terbuka (a.n. ${esc(t.atas_nama || "-")}, ${esc(t.order_no)}).
+             Gabungkan semua pesanan ${esc(asal)} ke tagihan ${esc(t.ke)}?</div>
+             <div class="kaki"><button class="btn garis" data-aksi="p-batal">Pilih meja lain</button>
+             <button class="btn" data-aksi="p-gabung" ${pindah.sibuk ? "disabled" : ""}>Gabungkan</button></div>`
+          : `<div class="label">Pilih meja tujuan</div>
+             <div class="meja">${S.meja
+               .map((m) => {
+                 const isi = terbukaDiMeja(m.id);
+                 const sini = m.id === o.table_id;
+                 return `<button class="opsi ${isi && !sini ? "terisi" : ""}" data-aksi="p-meja" data-id="${esc(m.id)}" ${sini || pindah.sibuk ? "disabled" : ""}>
+                   ${esc(m.name)}<small>${sini ? "meja ini" : isi ? "terisi" : "kosong"}</small></button>`;
+               })
+               .join("")}</div>`
+      }
+    </div>`;
+  }
+  async function jalankanPindah(mejaId, gabung) {
+    pindah.sibuk = true;
+    renderPindah();
+    try {
+      const h = await api("/rest/v1/rpc/pindah_meja", {
+        method: "POST",
+        body: JSON.stringify({ p_order: pindah.order.id, p_meja: mejaId, p_gabung: gabung }),
+      });
+      if (h.status === "terisi") {
+        pindah.terisi = { mejaId, ke: h.ke, order_no: h.order_no, atas_nama: h.atas_nama };
+        pindah.sibuk = false;
+        return renderPindah();
+      }
+      tutupSheet();
+      toast(
+        h.status === "gabung"
+          ? `Pesanan ${h.dari} digabung ke ${h.ke}`
+          : `Pindah dari ${h.dari} ke ${h.ke}`,
+      );
+      await muatMejaDanTerbuka().catch(() => {});
+      render();
+    } catch (e) {
+      pindah.sibuk = false;
+      toast(e.message || "Gagal pindah meja");
+      renderPindah();
+    }
+  }
+
+  // ---------- Lembar gabung tagihan (rombongan) ----------
+  let gabung = null; // { order, pilih: Set<id>, sibuk }
+
+  function bukaGabung(o) {
+    gabung = { order: o, pilih: new Set(), sibuk: false };
+    renderGabung();
+    $sheet.hidden = false;
+  }
+  function renderGabung() {
+    const o = gabung.order;
+    const judul = (x) => (x.table_id ? namaMeja(x.table_id) : "Bungkus");
+    const lain = S.terbuka.filter((x) => x.id !== o.id);
+    const n = gabung.pilih.size;
+    $sheet.innerHTML = `<div class="panel" data-panel>
+      <h3>Gabung tagihan</h3>
+      <p class="sub">Pesanan meja yang dipilih digabung ke tagihan ${esc(judul(o))} (${esc(o.order_no)}) untuk dibayar bersama.</p>
+      <div class="label">Pilih tagihan yang digabung</div>
+      <div class="meja">${lain
+        .map(
+          (
+            x,
+          ) => `<button class="opsi ${gabung.pilih.has(x.id) ? "aktif" : ""}" data-aksi="g-pilih" data-id="${esc(x.id)}" ${gabung.sibuk ? "disabled" : ""}>
+            ${esc(judul(x))}<small>${esc(x.customer_name || x.order_no)}</small></button>`,
+        )
+        .join("")}</div>
+      <div class="kaki"><button class="btn garis" data-aksi="g-batal">Batal</button>
+      <button class="btn" data-aksi="g-ok" ${!n || gabung.sibuk ? "disabled" : ""}>Gabungkan${n ? ` ${n + 1} tagihan` : ""}</button></div>
+    </div>`;
+  }
+  async function jalankanGabung() {
+    gabung.sibuk = true;
+    renderGabung();
+    try {
+      const h = await api("/rest/v1/rpc/gabung_tagihan", {
+        method: "POST",
+        body: JSON.stringify({ p_tujuan: gabung.order.id, p_asal: [...gabung.pilih] }),
+      });
+      tutupSheet();
+      toast(`${h.digabung.length} tagihan digabung ke ${h.order_no}`);
+      await muatMejaDanTerbuka().catch(() => {});
+      render();
+    } catch (e) {
+      gabung.sibuk = false;
+      toast(e.message || "Gagal menggabung tagihan");
+      renderGabung();
+    }
+  }
+
   // ---------- Lembar pilihan menu (varian, tambahan, catatan) ----------
   let lembar = null; // { menu, varianId, modIds, qty, catatan }
 
@@ -594,6 +726,8 @@
   }
   function tutupSheet() {
     lembar = null;
+    pindah = null;
+    gabung = null;
     $sheet.hidden = true;
     $sheet.innerHTML = "";
   }
@@ -652,6 +786,28 @@
   $sheet.addEventListener("click", (ev) => {
     if (ev.target === $sheet) return tutupSheet();
     const el = ev.target.closest("[data-aksi]");
+    if (el && pindah) {
+      const a = el.dataset.aksi;
+      if (a === "p-meja") jalankanPindah(el.dataset.id, false);
+      if (a === "p-gabung") jalankanPindah(pindah.terisi.mejaId, true);
+      if (a === "p-batal") {
+        pindah.terisi = null;
+        renderPindah();
+      }
+      return;
+    }
+    if (el && gabung) {
+      const a = el.dataset.aksi;
+      if (a === "g-pilih") {
+        const id = el.dataset.id;
+        if (gabung.pilih.has(id)) gabung.pilih.delete(id);
+        else gabung.pilih.add(id);
+        renderGabung();
+      }
+      if (a === "g-ok" && gabung.pilih.size) jalankanGabung();
+      if (a === "g-batal") tutupSheet();
+      return;
+    }
     if (!el || !lembar) return;
     const a = el.dataset.aksi;
     if (a === "s-varian") lembar.varianId = el.dataset.id;
@@ -771,6 +927,16 @@
         S.cari = "";
         window.scrollTo(0, 0);
         break;
+      }
+      case "pindah": {
+        const o = S.terbuka.find((x) => x.id === el.dataset.id);
+        if (o) bukaPindah(o);
+        return;
+      }
+      case "gabung": {
+        const o = S.terbuka.find((x) => x.id === el.dataset.id);
+        if (o) bukaGabung(o);
+        return;
       }
       case "segarkan":
         try {
