@@ -49,16 +49,14 @@ export function writePostgrestConf(cfg: Config): void {
 
 export function pgStart(): void {
   fs.mkdirSync(logDir(), { recursive: true });
-  run(pgBin("pg_ctl"), [
-    "start",
-    "-w",
-    "-t",
-    "60",
-    "-D",
-    pgDataDir(),
-    "-l",
-    path.join(logDir(), "postgres-setup.log"),
-  ]);
+  const log = path.join(logDir(), "postgres-setup.log");
+  // stdio "ignore": di Windows postgres mewarisi pipa keluaran pg_ctl dan tetap
+  // memegangnya, sehingga run() menunggu selamanya walaupun pg_ctl sudah selesai.
+  const r = run(pgBin("pg_ctl"), ["start", "-w", "-t", "60", "-D", pgDataDir(), "-l", log], {
+    stdio: "ignore",
+    allowFail: true,
+  });
+  if (r.code !== 0) throw new Error(`Database tidak mau menyala (kode ${r.code}). Lihat ${log}`);
 }
 
 export function pgStop(): void {
