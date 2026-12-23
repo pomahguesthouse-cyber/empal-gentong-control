@@ -7,7 +7,7 @@ dan tidak perlu memasang program lain.
 
 ## 1. Sebelum berangkat
 
-- [ ] File installer terbaru, mis. `MaremFlow-ServerCabang-Setup-0.10.0.exe`, di flashdisk.
+- [ ] File installer terbaru, mis. `MaremFlow-ServerCabang-Setup-0.11.0.exe`, di flashdisk.
 - [ ] Isi struk: **nama restoran**, alamat, telepon, dan kalimat penutup.
 - [ ] Data cabang yang akan diisi: **kode cabang** (2–10 huruf/angka, mis. `KLN1`,
       dipakai di nomor struk) dan **nama cabang**.
@@ -92,6 +92,10 @@ dan kirimkan isinya.
 - [ ] Klik kanan ikon tray → **Backup sekarang**, lalu **Buka folder backup** untuk
       memastikan file backup terbentuk.
 - [ ] Nyalakan ulang PC sekali; pastikan ikon tray kembali hijau dan HP tetap bisa membuka.
+
+Logo struk (opsional): login sebagai owner atau manager, buka **Data cabang** → **Struk** →
+**Unggah logo**, atur bila perlu, lalu **Simpan perubahan**. Muat ulang halaman Kasir (F5)
+dan cetak satu struk untuk memeriksa hasilnya.
 
 ## 5. Bila HP tidak bisa membuka aplikasi
 

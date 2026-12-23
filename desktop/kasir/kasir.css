@@ -485,6 +485,14 @@
 .s-tengah {
   text-align: center;
 }
+.s-logo {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto 4px;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
 .s-nama {
   font-size: 15px;
 }

@@ -6,6 +6,7 @@ import type { Plugin } from "vite";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const desktopClient = path.join(here, "supabase-client.ts");
 const halamanDataCabang = path.join(here, "data-cabang.tsx");
+const logoStruk = path.join(here, "logo-struk.tsx");
 const halamanKelolaData = path.join(here, "kelola-data.tsx");
 const halamanPengguna = path.join(here, "pengguna.tsx");
 // Versi aplikasi = versi server cabang (satu sumber: desktop/server/src/config.ts).
@@ -58,7 +59,10 @@ function penyesuaianDesktop(): Plugin {
       }
       if (p.endsWith("/src/routes/cabang.tsx")) {
         this.addWatchFile(halamanDataCabang);
-        return fs.readFileSync(halamanDataCabang, "utf8");
+        // Halaman ini dimuat seolah-olah ada di src/routes, jadi impor relatifnya diarahkan.
+        return fs
+          .readFileSync(halamanDataCabang, "utf8")
+          .replace('"./logo-struk"', JSON.stringify(logoStruk.replace(/\\/g, "/")));
       }
       if (p.endsWith("/src/routes/pengguna.tsx")) {
         this.addWatchFile(halamanPengguna);

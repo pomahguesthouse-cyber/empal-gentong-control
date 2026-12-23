@@ -204,7 +204,7 @@
     const b = encodeURIComponent(info.branch_id);
     const [cabang, meja] = await Promise.all([
       api(
-        "/rest/v1/branches?select=id,code,name,address,phone,tax_rate,service_charge_rate,receipt_header,receipt_footer&id=eq." +
+        "/rest/v1/branches?select=id,code,name,address,phone,tax_rate,service_charge_rate,receipt_header,receipt_footer,receipt_logo&id=eq." +
           b,
       ),
       api("/rest/v1/tables?select=id,name&branch_id=eq." + b),
@@ -614,6 +614,15 @@
     return `<div class="s-baris ${kelas}"><span>${kiri}</span><span>${kanan}</span></div>`;
   }
 
+  // Logo hitam putih dari Data Cabang. Printer struk 8 titik/mm: satu piksel
+  // dicetak satu titik, jadi lebar cetak = lebar PNG (byte 16-19) / 8 mm.
+  function logoStruk(url) {
+    if (!/^data:image\/png;base64,[A-Za-z0-9+/]+=*$/.test(url || "")) return "";
+    const b = atob(url.split(",")[1].slice(0, 32));
+    const px = [16, 17, 18, 19].reduce((n, i) => n * 256 + b.charCodeAt(i), 0);
+    return `<img class="s-logo" src="${url}" alt="" style="width:${px / 8}mm" />`;
+  }
+
   // Baris pertama header = nama restoran; tanpa header, nama cabang yang dipakai.
   function kepalaStruk(c) {
     const [nama, ...sisa] = (c.receipt_header || "").trim().split(/\r?\n/);
@@ -630,6 +639,7 @@
     const kembali = pays.reduce((a, p) => a + Number(p.change_given || 0), 0);
     return `<div class="struk">
       <div class="s-tengah">
+        ${logoStruk(c.receipt_logo)}
         ${kepalaStruk(c)}
         ${c.address ? `<div>${esc(c.address)}</div>` : ""}
         ${c.phone ? `<div>Telp ${esc(c.phone)}</div>` : ""}
@@ -696,9 +706,11 @@
     </div>`;
   }
 
-  function cetak(html) {
+  async function cetak(html) {
     aturKertas();
     $cetak.innerHTML = html;
+    // Tunggu logo siap; tanpa ini cetakan pertama bisa keluar tanpa logo.
+    await Promise.all([...$cetak.querySelectorAll("img")].map((i) => i.decode().catch(() => {})));
     setTimeout(() => window.print(), 50);
   }
 
@@ -737,7 +749,7 @@
          <button class="${S.kertas === "80" ? "aktif" : ""}" data-m="kertas" data-v="80">80 mm</button>
        </div>
        <label class="cek"><input type="checkbox" data-m="otomatis" ${S.cetakOtomatis ? "checked" : ""} /> Langsung buka dialog cetak setelah bayar</label>
-       <p class="redup">Header, alamat, dan footer struk diambil dari Data Cabang. Pilih printer struk sebagai printer default Windows supaya cetak lebih cepat.</p>
+       <p class="redup">Logo, header, alamat, dan footer struk diambil dari Data Cabang. Pilih printer struk sebagai printer default Windows supaya cetak lebih cepat.</p>
        <div class="kaki"><button class="btn" data-m="tutup">Tutup</button></div>`,
     );
   }

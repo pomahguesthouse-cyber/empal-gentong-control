@@ -27,7 +27,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { useSesi } from "@/hooks/use-sesi";
 import { supabase } from "@/integrations/supabase/client";
 import { formatRupiah } from "@/lib/format";
-import { ambilCabang, simpanCabang, type Branch } from "@/services/master-service";
+import { ambilCabang, simpanCabang, type Branch as BranchCloud } from "@/services/master-service";
+// Diarahkan ke desktop/web/logo-struk.tsx oleh vite-desktop.ts.
+import { lebarLogoMm, LogoStruk } from "./logo-struk";
+
+// Kolom logo hanya ada di server cabang (sql/010_logo_struk.sql).
+type Branch = BranchCloud & { receipt_logo?: string | null };
 
 export const Route = createFileRoute("/cabang")({
   head: () => ({
@@ -125,7 +130,8 @@ function HalamanDataCabang() {
         service_charge_rate: Number(form.service_charge_rate ?? 0),
         receipt_header: form.receipt_header ?? null,
         receipt_footer: form.receipt_footer ?? null,
-      });
+        receipt_logo: form.receipt_logo ?? null,
+      } as Partial<Branch>);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["cabang"] });
@@ -162,6 +168,7 @@ function HalamanDataCabang() {
         "service_charge_rate",
         "receipt_header",
         "receipt_footer",
+        "receipt_logo",
       ] as const
     ).some((k) => (form[k] ?? "") !== (cabang[k] ?? ""));
 
@@ -317,6 +324,11 @@ function HalamanDataCabang() {
             </CardHeader>
             <CardContent className="grid gap-6 md:grid-cols-2">
               <div className="space-y-4">
+                <LogoStruk
+                  value={form.receipt_logo ?? null}
+                  disabled={!bolehUbah}
+                  onChange={(v) => ubah("receipt_logo", v)}
+                />
                 <div className="grid gap-1.5">
                   <Label htmlFor="header">Nama restoran (bagian atas struk)</Label>
                   <Textarea
@@ -537,6 +549,14 @@ function PratinjauStruk({ form, kode }: { form: Partial<Branch>; kode: string })
     <div className="space-y-1.5">
       <Label>Pratinjau (contoh)</Label>
       <div className="mx-auto w-full max-w-[280px] rounded-md border bg-white p-4 font-mono text-[11px] leading-relaxed text-neutral-900 shadow-sm">
+        {form.receipt_logo ? (
+          <img
+            src={form.receipt_logo}
+            alt="Logo di struk"
+            className="mx-auto mb-1"
+            style={{ width: `${lebarLogoMm(form.receipt_logo)}mm`, maxWidth: "100%" }}
+          />
+        ) : null}
         <div className="text-center whitespace-pre-line first-line:font-bold">
           {form.receipt_header?.trim() || form.name}
         </div>
