@@ -1,4 +1,4 @@
-# Membangun installer Windows server cabang MAREM FLOW.
+# Membangun installer Windows server cabang Marem Flow.
 # Dijalankan di Windows (GitHub Actions windows-latest atau PC developer)
 # dari folder root repo:  pwsh desktop/scripts/build-windows.ps1
 #
@@ -103,7 +103,7 @@ try {
   $winsw = Join-Path $cache "WinSW-$WinswVersion-x64.exe"
   Get-File "https://github.com/winsw/winsw/releases/download/v$WinswVersion/WinSW-x64.exe" $winsw
   New-Item -ItemType Directory -Force -Path (Join-Path $stage "winsw") | Out-Null
-  Copy-Item $winsw (Join-Path $stage "winsw/EmpalGentongServer.exe")
+  Copy-Item $winsw (Join-Path $stage "winsw/MaremFlowServer.exe")
 
   Write-Host "== 6. Aplikasi jendela (Tauri) =="
   # Dibangun dari Linux dengan desktop/app/build-cross.sh; hasilnya ada di desktop/app/prebuilt.
@@ -123,7 +123,7 @@ try {
       Where-Object { Test-Path $_ } | Select-Object -First 1
     if (-not $iscc) { throw "ISCC.exe (Inno Setup 6) tidak ditemukan" }
   }
-  & $iscc "/DAppVersion=$Version" "/DStageDir=$stage" "/O$build" "desktop/installer/empal-gentong.iss"
+  & $iscc "/DAppVersion=$Version" "/DStageDir=$stage" "/O$build" "desktop/installer/marem-flow.iss"
   if ($LASTEXITCODE -ne 0) { throw "ISCC gagal" }
   Get-ChildItem $build -Filter "*.exe" | ForEach-Object { Write-Host "Installer: $($_.FullName)" }
 } finally {

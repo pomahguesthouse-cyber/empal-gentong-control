@@ -1,6 +1,6 @@
 {
-  "name": "Waiter MAREM FLOW",
-  "short_name": "MAREM Waiter",
+  "name": "Waiter Marem Flow",
+  "short_name": "Marem Waiter",
   "start_url": "/waiter/",
   "scope": "/waiter/",
   "display": "standalone",

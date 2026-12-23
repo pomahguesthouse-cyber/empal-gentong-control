@@ -11,7 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 export const Route = createFileRoute("/menu")({
   head: () => ({
     meta: [
-      { title: "Manajemen Menu — MAREM FLOW" },
+      { title: "Manajemen Menu — Marem Flow" },
       {
         name: "description",
         content: "Kelola kategori, menu, varian, modifier, harga per cabang, dan harga jual di GoFood & GrabFood.",

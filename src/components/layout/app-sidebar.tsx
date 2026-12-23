@@ -70,7 +70,7 @@ export function AppSidebar() {
         <div className="flex items-center gap-3">
           <img src="/icon-marem.png" alt="" className="size-9 shrink-0 rounded-md" />
           <div className="min-w-0 group-data-[collapsible=icon]:hidden">
-            <p className="truncate text-sm font-semibold">MAREM FLOW</p>
+            <p className="truncate text-sm font-semibold">Marem Flow</p>
             <p className="truncate text-xs text-sidebar-foreground/70">
               {VERSI_APP ? `Versi ${VERSI_APP}` : "Panel admin & laporan"}
             </p>

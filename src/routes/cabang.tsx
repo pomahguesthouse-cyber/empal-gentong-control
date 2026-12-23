@@ -28,7 +28,7 @@ import { ambilCabang, simpanCabang, type Branch } from "@/services/master-servic
 export const Route = createFileRoute("/cabang")({
   head: () => ({
     meta: [
-      { title: "Manajemen Cabang — MAREM FLOW" },
+      { title: "Manajemen Cabang — Marem Flow" },
       { name: "description", content: "Kelola data cabang, tarif PB1, service charge, dan format struk." },
     ],
   }),
@@ -256,7 +256,7 @@ function HalamanCabang() {
                 id="header"
                 rows={3}
                 value={form.receipt_header ?? ""}
-                placeholder={"EMPAL GENTONG\nJl. Contoh No. 1, Cirebon"}
+                placeholder={"NAMA RESTORAN\nJl. Contoh No. 1, Cirebon"}
                 onChange={(e) => ubah("receipt_header", e.target.value)}
               />
             </div>

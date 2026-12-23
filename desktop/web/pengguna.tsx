@@ -52,7 +52,7 @@ import {
 export const Route = createFileRoute("/pengguna")({
   head: () => ({
     meta: [
-      { title: "User & Hak Akses — MAREM FLOW" },
+      { title: "User & Hak Akses — Marem Flow" },
       { name: "description", content: "Kelola pengguna, peran, dan cabang yang boleh diakses." },
     ],
   }),

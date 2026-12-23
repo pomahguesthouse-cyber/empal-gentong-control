@@ -3,15 +3,31 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import { appDir, dataDir, IS_WINDOWS, logDir, pgBin, pgDataDir, readConfig } from "./config";
+import {
+  appDir,
+  dataDir,
+  dataDirBaru,
+  dataDirLama,
+  IS_WINDOWS,
+  logDir,
+  pgBin,
+  pgDataDir,
+  readConfig,
+} from "./config";
 import { run } from "./proc";
 
-// Nama internal sengaja tetap "EmpalGentong..." supaya instalasi lama bisa di-upgrade
-// (service, jadwal backup dan aturan firewall dikenali dari nama ini).
-export const SVC_DB = "EmpalGentongDB";
-export const SVC_APP = "EmpalGentongServer";
-const TASK_BACKUP = "Empal Gentong Backup Harian";
-const FIREWALL_RULE = "Empal Gentong Server Cabang";
+export const SVC_DB = "MaremFlowDB";
+export const SVC_APP = "MaremFlowServer";
+const TASK_BACKUP = "Marem Flow Backup Harian";
+const FIREWALL_RULE = "Marem Flow Server Cabang";
+
+// Nama sebelum 0.10.0, hanya untuk dibersihkan oleh gantiNama().
+const LAMA = {
+  db: "EmpalGentongDB",
+  app: "EmpalGentongServer",
+  task: "Empal Gentong Backup Harian",
+  firewall: "Empal Gentong Server Cabang",
+};
 
 function mustWindows() {
   if (!IS_WINDOWS) throw new Error("Perintah ini hanya untuk Windows");
@@ -24,8 +40,8 @@ function winswXml(): string {
   const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   return `<service>
   <id>${SVC_APP}</id>
-  <name>MAREM FLOW - Server Cabang</name>
-  <description>Web server, login dan API data aplikasi MAREM FLOW (server cabang lokal).</description>
+  <name>Marem Flow - Server Cabang</name>
+  <description>Web server, login dan API data aplikasi Marem Flow (server cabang lokal).</description>
   <executable>${esc(exe)}</executable>
   <arguments>serve</arguments>
   <workingdirectory>${esc(appDir())}</workingdirectory>
@@ -79,29 +95,10 @@ export function installServices(opts: { lan: boolean }): void {
   stopServices();
   run(pgBin("pg_ctl"), ["unregister", "-N", SVC_DB], { allowFail: true });
   waitServiceGone(SVC_DB, 30_000);
-  run(pgBin("pg_ctl"), [
-    "register",
-    "-N",
-    SVC_DB,
-    "-U",
-    "NT AUTHORITY\\NetworkService",
-    "-D",
-    pgDataDir(),
-    "-S",
-    "auto",
-    "-w",
-  ]);
-  run("sc.exe", ["description", SVC_DB, "Database PostgreSQL untuk MAREM FLOW (server cabang)"], {
-    allowFail: true,
-  });
-  run("sc.exe", ["failure", SVC_DB, "reset=", "3600", "actions=", "restart/5000/restart/20000"], {
-    allowFail: true,
-  });
+  daftarkanServiceDb();
   run("net", ["start", SVC_DB], { allowFail: true });
 
-  fs.writeFileSync(winswExe().replace(/\.exe$/, ".xml"), winswXml());
-  run(winswExe(), ["uninstall"], { allowFail: true });
-  run(winswExe(), ["install"]);
+  daftarkanServiceApp();
   run(winswExe(), ["start"], { allowFail: true });
 
   const exe = path.join(appDir(), "egc-server.exe");
@@ -141,6 +138,33 @@ export function installServices(opts: { lan: boolean }): void {
   }
 }
 
+function daftarkanServiceDb(): void {
+  run(pgBin("pg_ctl"), [
+    "register",
+    "-N",
+    SVC_DB,
+    "-U",
+    "NT AUTHORITY\\NetworkService",
+    "-D",
+    pgDataDir(),
+    "-S",
+    "auto",
+    "-w",
+  ]);
+  run("sc.exe", ["description", SVC_DB, "Database PostgreSQL untuk Marem Flow (server cabang)"], {
+    allowFail: true,
+  });
+  run("sc.exe", ["failure", SVC_DB, "reset=", "3600", "actions=", "restart/5000/restart/20000"], {
+    allowFail: true,
+  });
+}
+
+function daftarkanServiceApp(): void {
+  fs.writeFileSync(winswExe().replace(/\.exe$/, ".xml"), winswXml());
+  run(winswExe(), ["uninstall"], { allowFail: true });
+  run(winswExe(), ["install"]);
+}
+
 function sleepMs(ms: number) {
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 }
@@ -156,12 +180,84 @@ function waitServiceStopped(name: string, timeoutMs: number): boolean {
   return false;
 }
 
-/** Menunggu sampai service benar-benar terhapus (sc query: 1060 = tidak ada). */
+/**
+ * "sc query" berhasil (kode 0) hanya bila service ada. Jangan bandingkan dengan
+ * 1060: Bun memotong kode keluar ke 8 bit, sehingga 1060 terbaca 36.
+ */
+const adaService = (name: string) =>
+  run("sc.exe", ["query", name], { allowFail: true, quiet: true }).code === 0;
+
+/** Menunggu sampai service benar-benar terhapus. */
 function waitServiceGone(name: string, timeoutMs: number): void {
   const end = Date.now() + timeoutMs;
   while (Date.now() < end) {
-    if (run("sc.exe", ["query", name], { allowFail: true }).code === 1060) return;
+    if (!adaService(name)) return;
     sleepMs(500);
+  }
+}
+
+/** Hentikan web server saja; database tetap menyala (dipakai saat restore). */
+export function stopServerWeb(): void {
+  mustWindows();
+  run("net", ["stop", SVC_APP, "/y"], { allowFail: true });
+  waitServiceStopped(SVC_APP, 30_000);
+}
+
+/**
+ * Pembaruan dari versi sebelum 0.10.0: hapus service, jadwal dan aturan firewall
+ * bernama lama, pindahkan folder data, lalu daftarkan service dengan nama baru.
+ * Aman diulang; tidak melakukan apa-apa bila tidak ada sisa nama lama.
+ * Aturan firewall dan jadwal backup baru dibuat oleh install-services.
+ */
+export function gantiNama(): void {
+  mustWindows();
+  const adaDataLama = dataDir() === dataDirLama();
+  if (!adaDataLama && !adaService(LAMA.db) && !adaService(LAMA.app) && adaService(SVC_DB)) {
+    console.log("Tidak ada nama lama");
+    return;
+  }
+  for (const n of [LAMA.app, LAMA.db]) {
+    run("net", ["stop", n, "/y"], { allowFail: true });
+    // Jangan pindahkan folder selagi database mungkin masih menulis.
+    if (!waitServiceStopped(n, 60_000)) throw new Error(`Service ${n} tidak mau berhenti`);
+  }
+  stopServices();
+  for (const n of [LAMA.app, LAMA.db]) {
+    run("sc.exe", ["delete", n], { allowFail: true });
+    waitServiceGone(n, 30_000);
+  }
+  run("schtasks", ["/Delete", "/F", "/TN", LAMA.task], { allowFail: true });
+  run("netsh", ["advfirewall", "firewall", "delete", "rule", `name=${LAMA.firewall}`], {
+    allowFail: true,
+  });
+  if (adaDataLama) pindahkanData();
+
+  // migrate dan start-services butuh service dengan nama baru.
+  if (!adaService(SVC_DB)) daftarkanServiceDb();
+  daftarkanServiceApp();
+  console.log(`Folder data: ${dataDir()}`);
+}
+
+function pindahkanData(): void {
+  const lama = dataDirLama();
+  const baru = dataDirBaru();
+  // Folder baru tanpa config.json bukan instalasi; sisihkan, jangan dihapus.
+  if (fs.existsSync(baru)) fs.renameSync(baru, `${baru}-sisa-${Date.now()}`);
+  // Rename di drive yang sama: isi dan izin file tidak berubah. Bisa gagal bila
+  // ada program (mis. Explorer) yang sedang membuka folder ini.
+  const end = Date.now() + 20_000;
+  for (;;) {
+    try {
+      fs.renameSync(lama, baru);
+      console.log(`Folder data dipindahkan: ${lama} -> ${baru}`);
+      return;
+    } catch (e) {
+      if (Date.now() > end) {
+        console.log(`Folder data tetap di ${lama} (${(e as Error).message})`);
+        return;
+      }
+      sleepMs(1000);
+    }
   }
 }
 
@@ -189,7 +285,7 @@ export function startServices(): void {
 /** Status singkat service dari "sc query" (RUNNING, STOPPED, ... atau TIDAK ADA). */
 function statusService(name: string): string {
   const r = run("sc.exe", ["query", name], { allowFail: true, quiet: true });
-  if (r.code === 1060) return "TIDAK ADA";
+  if (r.code !== 0) return "TIDAK ADA";
   return /STATE\s*:\s*\d+\s+(\w+)/.exec(r.stdout)?.[1] ?? "TIDAK DIKETAHUI";
 }
 

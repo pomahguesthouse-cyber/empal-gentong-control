@@ -49,7 +49,7 @@ import {
 export const Route = createFileRoute("/promo")({
   head: () => ({
     meta: [
-      { title: "Promo & Diskon — MAREM FLOW" },
+      { title: "Promo & Diskon — Marem Flow" },
       {
         name: "description",
         content: "Kelola promo, cabang yang berlaku, serta hari dan jam aktif.",

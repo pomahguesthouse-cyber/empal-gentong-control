@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 
-export const VERSION = "0.9.2";
+export const VERSION = "0.10.0";
 
 export const IS_WINDOWS = process.platform === "win32";
 
@@ -12,13 +12,18 @@ export function appDir(): string {
   return path.dirname(process.execPath);
 }
 
+const programData = () => process.env.ProgramData ?? "C:\\ProgramData";
+export const dataDirBaru = () => path.join(programData(), "MaremFlow");
+/** Folder data sebelum 0.10.0; dipindahkan oleh "egc-server ganti-nama". */
+export const dataDirLama = () => path.join(programData(), "EmpalGentong");
+
 /** Folder data: database, konfigurasi, backup, log. */
 export function dataDir(): string {
   if (process.env.EGC_DATA) return path.resolve(process.env.EGC_DATA);
-  if (IS_WINDOWS) {
-    return path.join(process.env.ProgramData ?? "C:\\ProgramData", "EmpalGentong");
-  }
-  return path.join(process.env.HOME ?? "/var/lib", ".empal-gentong");
+  if (!IS_WINDOWS) return path.join(process.env.HOME ?? "/var/lib", ".marem-flow");
+  // Folder lama tetap dipakai selama datanya belum (atau gagal) dipindahkan.
+  const ada = (dir: string) => fs.existsSync(path.join(dir, "config.json"));
+  return !ada(dataDirBaru()) && ada(dataDirLama()) ? dataDirLama() : dataDirBaru();
 }
 
 export interface Config {

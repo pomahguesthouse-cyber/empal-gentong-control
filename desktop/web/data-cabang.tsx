@@ -32,7 +32,7 @@ import { ambilCabang, simpanCabang, type Branch } from "@/services/master-servic
 export const Route = createFileRoute("/cabang")({
   head: () => ({
     meta: [
-      { title: "Data Cabang — MAREM FLOW" },
+      { title: "Data Cabang — Marem Flow" },
       {
         name: "description",
         content: "Profil cabang, tarif PB1, service charge, struk, server, dan backup.",
@@ -310,17 +310,20 @@ function HalamanDataCabang() {
               <CardTitle className="flex items-center gap-2 text-base">
                 <Receipt className="size-4" /> Struk
               </CardTitle>
-              <CardDescription>Teks di bagian atas dan bawah struk kasir.</CardDescription>
+              <CardDescription>
+                Baris pertama dicetak tebal sebagai nama restoran. Alamat dan telepon ikut dicetak
+                di bawahnya.
+              </CardDescription>
             </CardHeader>
             <CardContent className="grid gap-6 md:grid-cols-2">
               <div className="space-y-4">
                 <div className="grid gap-1.5">
-                  <Label htmlFor="header">Header struk</Label>
+                  <Label htmlFor="header">Nama restoran (bagian atas struk)</Label>
                   <Textarea
                     id="header"
                     rows={4}
                     value={form.receipt_header ?? ""}
-                    placeholder={"EMPAL GENTONG\nJl. Contoh No. 1, Cirebon"}
+                    placeholder={"NAMA RESTORAN"}
                     disabled={!bolehUbah}
                     onChange={(e) => ubah("receipt_header", e.target.value)}
                   />
@@ -513,7 +516,7 @@ function HalamanDataCabang() {
 }
 
 const CONTOH_ITEM = [
-  { nama: "Empal Gentong", qty: 2, harga: 35000 },
+  { nama: "Ayam Goreng", qty: 2, harga: 35000 },
   { nama: "Nasi Putih", qty: 2, harga: 6000 },
   { nama: "Es Teh Manis", qty: 2, harga: 6000 },
 ];
@@ -534,9 +537,12 @@ function PratinjauStruk({ form, kode }: { form: Partial<Branch>; kode: string })
     <div className="space-y-1.5">
       <Label>Pratinjau (contoh)</Label>
       <div className="mx-auto w-full max-w-[280px] rounded-md border bg-white p-4 font-mono text-[11px] leading-relaxed text-neutral-900 shadow-sm">
-        <div className="text-center whitespace-pre-line">
-          {form.receipt_header?.trim() || form.name || "Empal Gentong"}
+        <div className="text-center whitespace-pre-line first-line:font-bold">
+          {form.receipt_header?.trim() || form.name}
         </div>
+        {form.receipt_header?.trim() && form.name ? (
+          <div className="text-center">{form.name}</div>
+        ) : null}
         {form.address ? <div className="text-center">{form.address}</div> : null}
         {form.phone ? <div className="text-center">Telp {form.phone}</div> : null}
         <div className="my-2 border-t border-dashed border-neutral-400" />

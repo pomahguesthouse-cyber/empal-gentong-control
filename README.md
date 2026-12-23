@@ -1,6 +1,6 @@
-# Empal Gentong Control
+# Marem Flow
 
-Bangun aplikasi WEB ADMIN + DASHBOARD LAPORAN untuk restoran "Empal Gentong" (rumah makan khas Cirebon) dengan beberapa cabang. Seluruh UI dalam Bahasa Indonesia. Gunakan Supabase (Postgres) sebagai backend.
+Bangun aplikasi WEB ADMIN + DASHBOARD LAPORAN "Marem Flow" untuk restoran dengan beberapa cabang. Seluruh UI dalam Bahasa Indonesia. Gunakan Supabase (Postgres) sebagai backend.
 
 PENTING — ini akan jadi sistem produksi yang menangani uang. Ikuti aturan skema di bawah PERSIS, jangan disederhanakan:
 

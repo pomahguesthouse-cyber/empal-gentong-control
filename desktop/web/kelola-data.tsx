@@ -73,7 +73,7 @@ import { formatWaktu } from "@/lib/format";
 export const Route = createFileRoute("/database")({
   head: () => ({
     meta: [
-      { title: "Manajemen database — MAREM FLOW" },
+      { title: "Manajemen database — Marem Flow" },
       { name: "description", content: "Lihat, tambah, ubah, dan hapus data server cabang." },
     ],
   }),

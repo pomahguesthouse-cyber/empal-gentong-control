@@ -22,6 +22,8 @@ import { run } from "./proc";
 export interface SetupOptions {
   branchCode: string;
   branchName: string;
+  /** Isi struk; semuanya bisa diubah lagi di halaman Data Cabang. */
+  struk?: Struk;
   ownerUser: string;
   ownerPassword: string;
   ownerName: string;
@@ -61,6 +63,46 @@ export function pgStart(): void {
 
 export function pgStop(): void {
   run(pgBin("pg_ctl"), ["stop", "-w", "-m", "fast", "-D", pgDataDir()], { allowFail: true });
+}
+
+export interface Struk {
+  restoran?: string;
+  alamat?: string;
+  telepon?: string;
+  penutup?: string;
+}
+
+/** Membaca file "kunci=nilai" per baris yang ditulis installer (UTF-8). */
+export function bacaFileStruk(file: string): Struk {
+  const nilai = new Map<string, string>();
+  for (const baris of fs
+    .readFileSync(file, "utf8")
+    .replace(/^\uFEFF/, "")
+    .split(/\r?\n/)) {
+    const i = baris.indexOf("=");
+    if (i > 0) nilai.set(baris.slice(0, i).trim(), baris.slice(i + 1).trim());
+  }
+  const ambil = (k: string) => nilai.get(k) || undefined;
+  return {
+    restoran: ambil("restoran"),
+    alamat: ambil("alamat"),
+    telepon: ambil("telepon"),
+    penutup: ambil("penutup"),
+  };
+}
+
+function simpanStruk(cfg: Config, s: Struk): void {
+  // Ditulis langsung di SQL (lewat stdin, UTF-8), bukan argumen psql: di Windows
+  // argumen dibaca memakai codepage sehingga huruf seperti "é" bisa rusak.
+  const teks = (v?: string) => (v ? `'${v.replace(/'/g, "''")}'` : "NULL");
+  psql(
+    cfg,
+    `UPDATE public.branches
+        SET receipt_header = ${teks(s.restoran)}, address = ${teks(s.alamat)},
+            phone = ${teks(s.telepon)}, receipt_footer = ${teks(s.penutup)}
+      WHERE id = :'id'::uuid`,
+    { id: cfg.branchId },
+  );
 }
 
 /** Pemasangan pertama: membuat cluster database, skema, cabang dan akun owner. */
@@ -113,7 +155,7 @@ export function setup(o: SetupOptions): Config {
     path.join(pgDataDir(), "postgresql.conf"),
     [
       "",
-      "# --- Empal Gentong ---",
+      "# --- Marem Flow ---",
       "listen_addresses = '127.0.0.1'",
       `port = ${cfg.pgPort}`,
       "timezone = 'UTC'",
@@ -139,6 +181,7 @@ export function setup(o: SetupOptions): Config {
       `INSERT INTO public.branches (code, name) VALUES (:'kode', :'nama') RETURNING id`,
       { kode: cfg.branchCode, nama: cfg.branchName },
     );
+    if (o.struk) simpanStruk(cfg, o.struk);
     // Meja contoh (Meja 1-10) supaya aplikasi waiter langsung bisa dipakai.
     psql(cfg, `SELECT public.egc_isi_meja_contoh(:'cabang'::uuid)`, { cabang: cfg.branchId });
     buatAkun(cfg, {

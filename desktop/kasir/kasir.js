@@ -7,7 +7,7 @@
 (() => {
   "use strict";
 
-  // Versi aplikasi (dari server cabang) ditampilkan di bawah logo MAREM FLOW.
+  // Versi aplikasi (dari server cabang) ditampilkan di bawah logo Marem Flow.
   let VERSI = "";
   fetch("/egc/health")
     .then((r) => r.json())
@@ -19,7 +19,7 @@
     })
     .catch(() => {});
   const vLogo = () =>
-    `<img class="logo-marem" src="/waiter/logo.png" alt="MAREM FLOW" />
+    `<img class="logo-marem" src="/waiter/logo.png" alt="Marem Flow" />
       <div class="versi" data-versi>${VERSI ? "Versi " + VERSI : ""}</div>`;
 
   const KUNCI = "egc-local";
@@ -614,16 +614,25 @@
     return `<div class="s-baris ${kelas}"><span>${kiri}</span><span>${kanan}</span></div>`;
   }
 
+  // Baris pertama header = nama restoran; tanpa header, nama cabang yang dipakai.
+  function kepalaStruk(c) {
+    const [nama, ...sisa] = (c.receipt_header || "").trim().split(/\r?\n/);
+    if (!nama) return `<b class="s-nama">${esc(c.name)}</b>`;
+    const lain = sisa.join("\n").trim();
+    return `<b class="s-nama">${esc(nama)}</b>
+        ${lain ? `<div class="s-pre">${esc(lain)}</div>` : ""}
+        ${nama.toLowerCase() === c.name.trim().toLowerCase() ? "" : `<div>${esc(c.name)}</div>`}`;
+  }
+
   function htmlStruk(o, ringkas) {
     const c = S.cabang;
     const pays = o.payments || [];
     const kembali = pays.reduce((a, p) => a + Number(p.change_given || 0), 0);
     return `<div class="struk">
       <div class="s-tengah">
-        <b class="s-nama">${esc(c.name)}</b>
+        ${kepalaStruk(c)}
         ${c.address ? `<div>${esc(c.address)}</div>` : ""}
         ${c.phone ? `<div>Telp ${esc(c.phone)}</div>` : ""}
-        ${c.receipt_header ? `<div class="s-pre">${esc(c.receipt_header)}</div>` : ""}
       </div>
       <hr />
       ${garisStruk("No", esc(o.order_no))}

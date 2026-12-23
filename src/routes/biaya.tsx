@@ -51,7 +51,7 @@ import { useBranchStore } from "@/store/branch-store";
 export const Route = createFileRoute("/biaya")({
   head: () => ({
     meta: [
-      { title: "Biaya Operasional — MAREM FLOW" },
+      { title: "Biaya Operasional — Marem Flow" },
       { name: "description", content: "Catat dan pantau biaya operasional harian tiap cabang." },
     ],
   }),

@@ -1,4 +1,4 @@
-// Aplikasi jendela MAREM FLOW (Windows).
+// Aplikasi jendela Marem Flow (Windows).
 // - Membuka aplikasi web dari server cabang lokal (egc-server) di jendela sendiri
 //   memakai WebView2 bawaan Windows.
 // - Ikon di tray Windows menampilkan status server (hijau/kuning/merah), memberi
@@ -30,7 +30,14 @@ const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 fn folder_data() -> PathBuf {
     std::env::var("EGC_DATA").map(PathBuf::from).unwrap_or_else(|_| {
         let pd = std::env::var("ProgramData").unwrap_or_else(|_| "C:\\ProgramData".into());
-        PathBuf::from(pd).join("EmpalGentong")
+        let baru = PathBuf::from(&pd).join("MaremFlow");
+        // Data dari versi sebelum 0.10.0 yang gagal dipindahkan tetap di folder lama.
+        let lama = PathBuf::from(&pd).join("EmpalGentong");
+        if !baru.exists() && lama.exists() {
+            lama
+        } else {
+            baru
+        }
     })
 }
 
@@ -182,7 +189,7 @@ fn main() {
         .setup(move |app| {
             // Halaman awal lokal menunggu server siap, lalu berpindah ke aplikasi.
             let w = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
-                .title("MAREM FLOW")
+                .title("Marem Flow")
                 .inner_size(1366.0, 820.0)
                 .min_inner_size(1024.0, 640.0)
                 .maximized(true)
@@ -202,7 +209,7 @@ fn main() {
             });
 
             let m_status = MenuItem::with_id(app, "status", "Server: memeriksa...", false, None::<&str>)?;
-            let m_buka = MenuItem::with_id(app, "buka", "Buka MAREM FLOW", true, None::<&str>)?;
+            let m_buka = MenuItem::with_id(app, "buka", "Buka Marem Flow", true, None::<&str>)?;
             let m_alamat = MenuItem::with_id(app, "alamat", "Alamat HP/tablet: mencari...", true, None::<&str>)?;
             let m_backup = MenuItem::with_id(app, "backup", "Backup sekarang", true, None::<&str>)?;
             let m_f_backup = MenuItem::with_id(app, "folder_backup", "Buka folder backup", true, None::<&str>)?;
@@ -229,7 +236,7 @@ fn main() {
             let alamat_menu = alamat.clone();
             let tray = TrayIconBuilder::with_id("egc")
                 .icon(Image::from_bytes(IKON_KUNING)?)
-                .tooltip("MAREM FLOW - memeriksa server...")
+                .tooltip("Marem Flow - memeriksa server...")
                 .menu(&menu)
                 .show_menu_on_left_click(false)
                 .on_menu_event(move |app, ev| match ev.id().as_ref() {
@@ -296,9 +303,9 @@ fn main() {
                     let siap = tampil == Status::Mulai || ulang >= 2;
                     if siap && s != tampil {
                         let (ikon, teks, tip) = match s {
-                            Status::Normal => (&ikon_hijau, "Server: berjalan normal", "MAREM FLOW - server berjalan normal"),
-                            Status::DatabaseMati => (&ikon_kuning, "Server: database tidak tersambung", "MAREM FLOW - database tidak tersambung"),
-                            _ => (&ikon_merah, "Server: web server mati", "MAREM FLOW - server mati"),
+                            Status::Normal => (&ikon_hijau, "Server: berjalan normal", "Marem Flow - server berjalan normal"),
+                            Status::DatabaseMati => (&ikon_kuning, "Server: database tidak tersambung", "Marem Flow - database tidak tersambung"),
+                            _ => (&ikon_merah, "Server: web server mati", "Marem Flow - server mati"),
                         };
                         if let Some(t) = app_h.tray_by_id("egc") {
                             if let Some(i) = ikon.clone() {
@@ -309,17 +316,17 @@ fn main() {
                         let _ = m_status.set_text(teks);
                         match s {
                             Status::Normal if pernah_normal => {
-                                beri_tahu(&app_h, "Server kembali normal", "Aplikasi MAREM FLOW bisa dipakai lagi.")
+                                beri_tahu(&app_h, "Server kembali normal", "Aplikasi Marem Flow bisa dipakai lagi.")
                             }
                             Status::DatabaseMati if pernah_normal || tampil != Status::Mulai => beri_tahu(
                                 &app_h,
                                 "Database tidak tersambung",
-                                "Klik kanan ikon MAREM FLOW di tray, pilih \"Nyalakan ulang server\".",
+                                "Klik kanan ikon Marem Flow di tray, pilih \"Nyalakan ulang server\".",
                             ),
                             Status::ServerMati if pernah_normal || tampil != Status::Mulai => beri_tahu(
                                 &app_h,
                                 "Server mati",
-                                "Klik kanan ikon MAREM FLOW di tray, pilih \"Nyalakan ulang server\".",
+                                "Klik kanan ikon Marem Flow di tray, pilih \"Nyalakan ulang server\".",
                             ),
                             _ => {}
                         }

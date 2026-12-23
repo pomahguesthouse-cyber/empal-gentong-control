@@ -1,18 +1,22 @@
-# MAREM FLOW — Server Cabang (Windows)
+# Marem Flow — Server Cabang (Windows)
 
-> Nama aplikasi: **MAREM FLOW** (sebelumnya "Empal Gentong"). Nama internal sengaja
-> tetap: folder `C:\Program Files\EmpalGentong` dan `C:\ProgramData\EmpalGentong`,
-> service `EmpalGentongDB`/`EmpalGentongServer`, jadwal "Empal Gentong Backup
-> Harian", aturan firewall, AppId installer, database `egc` dan `egc-server`.
-> Dengan begitu instalasi lama ter-upgrade di tempat tanpa kehilangan data.
+> Nama aplikasi: **Marem Flow** (sebelumnya "Empal Gentong"). Sejak 0.10.0 nama
+> internal juga ikut: folder `C:\Program Files\MaremFlow` dan
+> `C:\ProgramData\MaremFlow`, service `MaremFlowDB`/`MaremFlowServer`, jadwal
+> "Marem Flow Backup Harian", dan aturan firewall "Marem Flow Server Cabang".
 >
-> Yang ikut diganti di 0.7.0:
-> - Aplikasi jendela `EmpalGentong.exe` menjadi `MaremFlow.exe`. Installer menutup
->   dan menghapus exe lama serta shortcut lama (Start menu, desktop, Startup).
-> - Domain login internal `@empalgentong.local` menjadi `@maremflow.local`
->   (`sql/005_domain_maremflow.sql` memindahkan semua akun; password tetap).
->   Login dengan alamat lama tetap diterima. Versi cloud (Lovable) tetap memakai
->   `@empalgentong.local`; versi Windows diganti lewat `web/vite-desktop.ts`.
+> Saat versi lama di-upgrade, installer menjalankan `egc-server ganti-nama`:
+> service lama dihentikan dan dihapus, folder data dipindahkan (rename, isi dan
+> izin tetap), lalu service didaftarkan dengan nama baru. Bila folder data sedang
+> dibuka program lain dan tidak bisa dipindahkan, server tetap memakai folder
+> lama. Folder program lama dihapus setelah versi baru berjalan sehat.
+>
+> Yang sengaja tetap:
+> - AppId installer. Bila diganti, versi baru terpasang dobel, bukan meng-upgrade.
+> - Nama teknis `egc` (database) dan `egc-server`.
+> - Domain login cloud (Lovable) `@empalgentong.local`, karena akun yang sudah ada
+>   memakainya. Versi Windows memakai `@maremflow.local` (`web/vite-desktop.ts`)
+>   dan tetap menerima alamat lama.
 >
 > Versi aplikasi (tampil di bawah logo) diambil dari `VERSION` di
 > `server/src/config.ts`; samakan juga `version` di `app/src-tauri/Cargo.toml` dan
@@ -28,11 +32,11 @@ sama persis dengan versi web (Lovable).
 Browser / tablet di WiFi cabang
         │  http://<nama-pc>:8080
         ▼
-egc-server.exe  (service "EmpalGentongServer")
+egc-server.exe  (service "MaremFlowServer")
   ├─ /            tampilan web (SPA hasil build desktop)
   ├─ /auth/v1/*   login (pengganti Supabase Auth)
   └─ /rest/v1/*   diteruskan ke PostgREST  ──►  PostgreSQL 16
-                                              (service "EmpalGentongDB")
+                                              (service "MaremFlowDB")
 ```
 
 - **PostgreSQL 16** menyimpan data. Skema dan aturan akses (RLS) sama dengan Supabase di Lovable Cloud.
@@ -131,7 +135,7 @@ tidak bisa diubah dari sini.
 
 ## Aplikasi jendela (Tauri)
 
-Shortcut "MAREM FLOW" di Start menu dan desktop membuka `app\MaremFlow.exe`:
+Shortcut "Marem Flow" di Start menu dan desktop membuka `app\MaremFlow.exe`:
 jendela sendiri (WebView2 bawaan Windows, tanpa address bar) yang menampilkan
 aplikasi dari server lokal. Port dibaca dari `app\port.txt` (ditulis saat
 install-services). HP/tablet tetap membuka lewat browser di `http://<ip-pc>:8080`.
@@ -184,20 +188,20 @@ Panduan lengkap untuk PC baru: [`PANDUAN-DEPLOY.md`](PANDUAN-DEPLOY.md).
 1. Jalankan `MaremFlow-ServerCabang-Setup-x.y.z.exe` sebagai administrator.
 2. Centang "Izinkan PC/tablet lain..." bila aplikasi dibuka dari HP/tablet di WiFi cabang
    (aturan firewall berlaku untuk semua profil jaringan, termasuk "Public").
-   Centang "Isi daftar menu contoh" bila cabang memakai menu Empal Gentong.
+   Centang "Isi daftar menu contoh" bila cabang memakai menu itu.
 3. Isi kode & nama cabang, akun owner, dan port (default 8080).
 4. Buka **http://localhost:8080** (atau `http://<ip-pc>:8080` dari perangkat lain).
 
 Runtime Visual C++ yang dibutuhkan PostgreSQL ikut dalam installer (`pgsql\bin`),
 jadi PC yang baru diinstal ulang tidak perlu memasang apa pun lagi.
 
-Data disimpan di `C:\ProgramData\EmpalGentong` (database, `config.json`,
+Data disimpan di `C:\ProgramData\MaremFlow` (database, `config.json`,
 `backups\`, `logs\`). Folder ini tidak ikut terhapus saat uninstall.
 
 ## Operasional (Command Prompt sebagai administrator)
 
 ```bat
-cd "C:\Program Files\EmpalGentong"
+cd "C:\Program Files\MaremFlow"
 
 :: Tambah akun login (atau ganti password). Peran: owner, manager, kasir, waiter, dapur, akunting
 egc-server akun --username kasir1 --password rahasia --nama "Kasir Satu" --peran kasir
@@ -207,7 +211,7 @@ egc-server backup
 egc-server backup --file D:\backup-flashdisk.dump
 
 :: Pulihkan dari backup (backup pengaman dibuat otomatis dulu)
-egc-server restore --file "C:\ProgramData\EmpalGentong\backups\egc-PLR1-20261209-233000.dump"
+egc-server restore --file "C:\ProgramData\MaremFlow\backups\egc-PLR1-20261209-233000.dump"
 
 :: Nyalakan ulang database + web server dan tunggu sampai sehat
 egc-server restart-services
@@ -244,6 +248,6 @@ installer (`{app}\data`) dan diterapkan bila pilihan "Isi daftar menu contoh"
 dicentang saat pemasangan pertama. Bisa juga dijalankan kapan saja:
 
 ```bat
-cd "C:\Program Files\EmpalGentong"
+cd "C:\Program Files\MaremFlow"
 egc-server isi-menu
 ```

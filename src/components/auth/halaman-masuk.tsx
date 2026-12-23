@@ -49,13 +49,13 @@ export function HalamanMasuk() {
         <div className="rounded-xl border border-white/15 bg-black/45 p-6 shadow-2xl backdrop-blur-xl">
           <div className="space-y-3">
             <div className="flex flex-col items-center">
-              <img src="/logo-marem.png" alt="MAREM FLOW" className="w-40 rounded-xl shadow-lg" />
+              <img src="/logo-marem.png" alt="Marem Flow" className="w-40 rounded-xl shadow-lg" />
               {VERSI_APP ? (
                 <p className="mt-2 text-xs font-medium text-white/80">Versi {VERSI_APP}</p>
               ) : null}
             </div>
             <div>
-              <h1 className="sr-only">MAREM FLOW</h1>
+              <h1 className="sr-only">Marem Flow</h1>
               <p className="text-center text-sm text-white/70">
                 Panel admin &amp; laporan. Masuk untuk melanjutkan.
               </p>
@@ -114,7 +114,7 @@ export function HalamanMasuk() {
         </div>
 
         <p className="mt-4 text-center text-xs text-white/50">
-          MAREM FLOW &middot; Sistem kasir &amp; laporan restoran
+          Marem Flow &middot; Sistem kasir &amp; laporan restoran
         </p>
       </div>
     </div>

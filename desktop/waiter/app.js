@@ -1,10 +1,10 @@
-// Aplikasi waiter MAREM FLOW (HP/tablet).
+// Aplikasi waiter Marem Flow (HP/tablet).
 // Disajikan egc-server di /waiter/, memakai login dan API data server cabang
 // yang sama (/auth/v1, /rest/v1). Tanpa build: JavaScript biasa.
 (() => {
   "use strict";
 
-  // Versi aplikasi (dari server cabang) ditampilkan di bawah logo MAREM FLOW.
+  // Versi aplikasi (dari server cabang) ditampilkan di bawah logo Marem Flow.
   let VERSI = "";
   fetch("/egc/health")
     .then((r) => r.json())
@@ -16,7 +16,7 @@
     })
     .catch(() => {});
   const vLogo = () =>
-    `<img class="logo-marem" src="/waiter/logo.png" alt="MAREM FLOW" />
+    `<img class="logo-marem" src="/waiter/logo.png" alt="Marem Flow" />
       <div class="versi" data-versi>${VERSI ? "Versi " + VERSI : ""}</div>`;
 
   const KUNCI = "egc-local";

@@ -1,18 +1,19 @@
-# Panduan deploy MAREM FLOW di PC klien
+# Panduan deploy Marem Flow di PC klien
 
-Untuk memasang server cabang MAREM FLOW di PC Windows yang belum pernah dipasang.
+Untuk memasang server cabang Marem Flow di PC Windows yang belum pernah dipasang.
 Semua yang dibutuhkan (database PostgreSQL, web server, aplikasi jendela, runtime
 Visual C++) sudah ada di dalam satu file installer. PC klien **tidak perlu internet**
 dan tidak perlu memasang program lain.
 
 ## 1. Sebelum berangkat
 
-- [ ] File installer terbaru, mis. `MaremFlow-ServerCabang-Setup-0.9.2.exe`, di flashdisk.
+- [ ] File installer terbaru, mis. `MaremFlow-ServerCabang-Setup-0.10.0.exe`, di flashdisk.
+- [ ] Isi struk: **nama restoran**, alamat, telepon, dan kalimat penutup.
 - [ ] Data cabang yang akan diisi: **kode cabang** (2–10 huruf/angka, mis. `KLN1`,
       dipakai di nomor struk) dan **nama cabang**.
 - [ ] Nama dan username **owner**, serta password (minimal 6 karakter).
 - [ ] Daftar akun yang perlu dibuat (kasir, waiter, dapur, manager) beserta password awalnya.
-- [ ] Putuskan: cabang memakai **menu Empal Gentong** (128 menu siap pakai) atau
+- [ ] Putuskan: cabang memakai **menu contoh masakan Cirebon** (128 menu siap pakai) atau
       menu sendiri yang diisi nanti dari aplikasi.
 
 Syarat PC klien:
@@ -31,19 +32,21 @@ Syarat PC klien:
 3. Halaman **Select Additional Tasks**:
    - centang **Izinkan PC/tablet lain di jaringan WiFi cabang...** bila waiter
      memakai HP/tablet (hampir selalu dicentang);
-   - centang **Isi daftar menu contoh Empal Gentong** bila cabang memakai menu
-     Empal Gentong. Biarkan kosong untuk restoran dengan menu sendiri;
+   - centang **Isi daftar menu contoh masakan Cirebon** bila cabang memakai
+     menu itu. Biarkan kosong untuk restoran dengan menu sendiri;
    - **Buat ikon di desktop** sesuai selera.
-4. Halaman **Data cabang**: isi kode dan nama cabang.
-5. Halaman **Akun pemilik**: nama lengkap, username (default `owner`), password dua kali.
+4. Halaman **Restoran dan struk**: isi nama restoran (dicetak paling atas di struk),
+   alamat, telepon, dan kalimat penutup. Bisa diubah lagi di halaman Data Cabang.
+5. Halaman **Data cabang**: isi kode dan nama cabang.
+6. Halaman **Akun pemilik**: nama lengkap, username (default `owner`), password dua kali.
    Catat dan serahkan ke pemilik.
-6. Halaman **Port aplikasi**: biarkan `8080`, kecuali port itu sudah dipakai program lain.
-7. Klik **Install** dan tunggu 1–3 menit. Installer membuat database, memasang dua
-   service Windows (`EmpalGentongDB` dan `EmpalGentongServer`) yang menyala otomatis
+7. Halaman **Port aplikasi**: biarkan `8080`, kecuali port itu sudah dipakai program lain.
+8. Klik **Install** dan tunggu 1–3 menit. Installer membuat database, memasang dua
+   service Windows (`MaremFlowDB` dan `MaremFlowServer`) yang menyala otomatis
    setiap PC hidup, membuat jadwal backup harian 23.30, dan membuka port firewall.
-8. Selesai: aplikasi **MAREM FLOW** terbuka dan ikon tray hijau muncul di pojok kanan bawah.
+9. Selesai: aplikasi **Marem Flow** terbuka dan ikon tray hijau muncul di pojok kanan bawah.
 
-Bila ada pesan "... gagal", buka `C:\ProgramData\EmpalGentong\logs\installer.log`
+Bila ada pesan "... gagal", buka `C:\ProgramData\MaremFlow\logs\installer.log`
 dan kirimkan isinya.
 
 ## 3. Setelah terpasang (di PC klien)
@@ -65,14 +68,14 @@ dan kirimkan isinya.
    Cara lama lewat Command Prompt (administrator) tetap bisa:
 
    ```bat
-   cd "C:\Program Files\EmpalGentong"
+   cd "C:\Program Files\MaremFlow"
    egc-server akun --username pramusaji1 --password rahasia123 --nama "Pramusaji Satu" --peran waiter
    ```
 
 6. Bila tadi lupa mencentang menu contoh, isi kapan saja (aman diulang):
 
    ```bat
-   cd "C:\Program Files\EmpalGentong"
+   cd "C:\Program Files\MaremFlow"
    egc-server isi-menu
    ```
 
@@ -99,14 +102,14 @@ dan kirimkan isinya.
    itu di HP: `http://<ip>:8080/waiter`.
 4. Bila saat instal lupa mencentang izin jaringan, jalankan installer yang sama lagi
    (data tidak hilang) lalu centang, atau di Command Prompt administrator:
-   `cd "C:\Program Files\EmpalGentong"` lalu `egc-server install-services --lan`.
+   `cd "C:\Program Files\MaremFlow"` lalu `egc-server install-services --lan`.
 5. Antivirus pihak ketiga (mis. firewall bawaan antivirus) bisa memblokir port 8080;
    izinkan `egc-server.exe` di pengaturannya.
 
 ## 6. Penting untuk pemilik
 
-- Data tersimpan di `C:\ProgramData\EmpalGentong` (tidak ikut terhapus saat uninstall).
-- Backup otomatis tiap hari 23.30 ke `C:\ProgramData\EmpalGentong\backups` (30 file terakhir).
+- Data tersimpan di `C:\ProgramData\MaremFlow` (tidak ikut terhapus saat uninstall).
+- Backup otomatis tiap hari 23.30 ke `C:\ProgramData\MaremFlow\backups` (30 file terakhir).
   Salin rutin ke flashdisk/Google Drive: kalau hardisk PC rusak, backup di PC ikut hilang.
 - Memulihkan backup: `egc-server restore --file "<path file .dump>"` (Command Prompt administrator).
 - Pembaruan versi: jalankan installer versi baru di atas yang lama. Data tetap ada.

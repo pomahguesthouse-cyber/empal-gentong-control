@@ -1,4 +1,4 @@
-// egc-server: server cabang lokal MAREM FLOW.
+// egc-server: server cabang lokal Marem Flow.
 // Menyajikan tampilan web, menangani login, dan meneruskan permintaan data ke
 // PostgREST (yang dijalankan sebagai proses anak) di atas PostgreSQL lokal.
 import fs from "node:fs";
@@ -18,24 +18,26 @@ import { psqlFile } from "./db";
 import { createGateway } from "./gateway";
 import { backup, migrateCli, restore } from "./ops";
 import { spawn } from "./proc";
-import { akunDariCli, pgStart, pgStop, setup, writePostgrestConf } from "./setup";
+import { akunDariCli, bacaFileStruk, pgStart, pgStop, setup, writePostgrestConf } from "./setup";
 import {
+  gantiNama,
   installServices,
   restartServices,
   startServices,
   stopServices,
+  stopServerWeb,
   tungguSehat,
   uninstallServices,
   SVC_DB,
 } from "./windows";
 import { run } from "./proc";
 
-const BANTUAN = `egc-server ${VERSION} — server cabang MAREM FLOW
+const BANTUAN = `egc-server ${VERSION} — server cabang Marem Flow
 
 Perintah:
   serve [--with-db]            Jalankan server (default). --with-db ikut menyalakan PostgreSQL.
   setup --branch-code KODE --branch-name NAMA --owner-user USER --owner-password PASS
-        [--owner-name NAMA] [--port 8080] [--pg-port 54329] [--postgrest-port 54330]
+        [--owner-name NAMA] [--struk-file PATH] [--port 8080] [--pg-port 54329] [--postgrest-port 54330]
                                Pemasangan pertama: database, skema, cabang, akun owner.
   migrate                      Terapkan pembaruan skema database.
   akun --username USER --password PASS [--nama NAMA] [--peran kasir]
@@ -43,6 +45,7 @@ Perintah:
   isi-menu [--file PATH]       Isi daftar menu contoh (data\\menu-lovable.sql). Aman diulang.
   backup [--file PATH]         Backup database (default ke folder backups, simpan 30 terakhir).
   restore --file PATH          Pulihkan database dari file backup.
+  ganti-nama                   (Windows) Pindahkan service & folder data lama ke nama Marem Flow.
   install-services [--lan]     (Windows) Pasang service, jadwal backup, aturan firewall.
   stop-services | start-services | restart-services | uninstall-services   (Windows)
 `;
@@ -79,7 +82,7 @@ async function serve(withDb: boolean) {
 
   const server = createGateway(cfg);
   server.listen(cfg.port, "0.0.0.0", () => {
-    console.log(`MAREM FLOW ${cfg.branchName} siap di http://localhost:${cfg.port}`);
+    console.log(`Marem Flow ${cfg.branchName} siap di http://localhost:${cfg.port}`);
   });
 
   const shutdown = () => {
@@ -128,6 +131,7 @@ async function main() {
       nama: { type: "string" },
       peran: { type: "string" },
       file: { type: "string" },
+      "struk-file": { type: "string" },
     },
   });
   const wajib = (k: keyof typeof values) => {
@@ -145,6 +149,7 @@ async function main() {
         branchName: wajib("branch-name"),
         ownerUser: wajib("owner-user"),
         ownerPassword: passwordOwner(values),
+        struk: values["struk-file"] ? bacaFileStruk(values["struk-file"] as string) : undefined,
         ownerName: (values["owner-name"] as string) || "Owner",
         port: Number(values.port ?? 8080),
         pgPort: Number(values["pg-port"] ?? 54329),
@@ -182,13 +187,7 @@ async function main() {
     case "restore": {
       const file = wajib("file");
       if (IS_WINDOWS) {
-        run(
-          path.join(path.dirname(process.execPath), "winsw", "EmpalGentongServer.exe"),
-          ["stop"],
-          {
-            allowFail: true,
-          },
-        );
+        stopServerWeb();
         ensureDbRunning();
       }
       try {
@@ -199,6 +198,9 @@ async function main() {
       console.log("Database berhasil dipulihkan");
       return;
     }
+    case "ganti-nama":
+      gantiNama();
+      return;
     case "install-services":
       installServices({ lan: !!values.lan });
       await tungguSehat();
